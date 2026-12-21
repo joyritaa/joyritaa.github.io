@@ -1,0 +1,28 @@
+---
+import { getEntry } from 'astro:content';
+import settings from '../data/settings.json';
+import Icon from './Icon.astro';
+import { fixUrl } from '../lib/utils';
+
+const about = await getEntry('pages', 'about');
+const available = about?.data.available ?? false;
+const email = settings.email?.trim();
+const linkedin = fixUrl(settings.socials.linkedin);
+const github = fixUrl(settings.socials.github);
+---
+
+<section class="hire" data-reveal>
+  <div class="hire-glow" aria-hidden="true"></div>
+  <div class="hire-text">
+    {available && <span class="status">Available now</span>}
+    <h2>{available ? 'Open to SOC, security analyst and blue team roles.' : 'Let’s talk security.'}</h2>
+    <p>Hiring, collaborating on research, or want to swap notes on an incident? Get in touch. My résumé is one click away.</p>
+  </div>
+  <div class="hire-actions">
+    {email && <a class="btn btn-primary" href={`mailto:${email}`}>Email me <span class="arrow">→</span></a>}
+    {!email && linkedin && <a class="btn btn-primary" href={linkedin} target="_blank" rel="noopener">Message me on LinkedIn <span class="arrow">→</span></a>}
+    <a class="btn" href="/resume/">View résumé</a>
+    {email && linkedin && <a class="btn" href={linkedin} target="_blank" rel="noopener">LinkedIn <Icon name="external" /></a>}
+    {!linkedin && github && <a class="btn" href={github} target="_blank" rel="noopener">GitHub <Icon name="external" /></a>}
+  </div>
+</section>

@@ -1,0 +1,185 @@
+---
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Avatar from '../components/Avatar.astro';
+import settings from '../data/settings.json';
+import resume from '../data/resume.json';
+import { getCertifications, getWriteups, isRealPost, fixUrl, formatDate } from '../lib/utils';
+
+const about = await getEntry('pages', 'about');
+const certs = await getCertifications();
+const posts = (await getWriteups()).filter(isRealPost).slice(0, 4);
+const r = resume as {
+  name?: string; headline?: string; pdf?: string; summary?: string;
+  highlights?: string[]; interests?: string[];
+  education?: { degree: string; school: string; period?: string; details?: string }[];
+  projects?: { name: string; description?: string; tech?: string[]; link?: string }[];
+};
+const name = r.name?.trim() || settings.title;
+const site = new URL('/', Astro.site).href.replace(/\/$/, '');
+// Show the real address (not just "LinkedIn") so the printed résumé is usable on paper
+const pretty = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const contacts = [
+  settings.email && { label: settings.email, href: `mailto:${settings.email}` },
+  settings.socials.linkedin && { label: pretty(fixUrl(settings.socials.linkedin)), href: fixUrl(settings.socials.linkedin) },
+  settings.socials.github && { label: pretty(fixUrl(settings.socials.github)), href: fixUrl(settings.socials.github) },
+  { label: pretty(site), href: site },
+].filter(Boolean) as { label: string; href: string }[];
+
+const exp = about?.data.experience ?? [];
+const skillGroups = [
+  { title: 'Defensive', items: about?.data.blueSkills ?? [] },
+  { title: 'Offensive', items: about?.data.redSkills ?? [] },
+  { title: 'Development & data', items: about?.data.skills ?? [] },
+].filter((g) => g.items.length);
+const my: Intl.DateTimeFormatOptions = { month: 'short', year: 'numeric' };
+const list = (a?: string[]) => (a ?? []).map((s) => String(s).trim()).filter(Boolean);
+---
+
+<Base title="Résumé" description={`${name}: ${r.headline ?? ''}`}>
+  <div class="container resume-wrap">
+    <div class="resume-toolbar no-print">
+      <a class="back-link" href="/about/">← About</a>
+      <div class="actions">
+        {r.pdf && <a class="btn" href={r.pdf} download>Download PDF</a>}
+        <button class="btn btn-primary" type="button" id="print-resume">Print / save as PDF</button>
+      </div>
+    </div>
+
+    <article class="resume" data-reveal>
+      <header class="resume-head">
+        <Avatar eager />
+        <div>
+          <h1>{name}</h1>
+          {r.headline && <p class="resume-role">{r.headline}</p>}
+          <ul class="resume-contact">
+            {about?.data.location && <li>{about.data.location}</li>}
+            {contacts.map((c) => <li><a href={c.href}>{c.label}</a></li>)}
+          </ul>
+        </div>
+      </header>
+
+      {r.summary && (
+        <section class="resume-sec">
+          <h2>Profile</h2>
+          <p>{r.summary}</p>
+        </section>
+      )}
+
+      {list(r.highlights).length > 0 && (
+        <section class="resume-sec">
+          <h2>Highlights</h2>
+          <ul class="resume-bullets">{list(r.highlights).map((h) => <li>{h}</li>)}</ul>
+        </section>
+      )}
+
+      {skillGroups.length > 0 && (
+        <section class="resume-sec">
+          <h2>Skills</h2>
+          <dl class="resume-skills">
+            {skillGroups.map((g) => (<><dt>{g.title}</dt><dd>{g.items.join(' · ')}</dd></>))}
+          </dl>
+        </section>
+      )}
+
+      {(certs.active.length > 0 || certs.pursuing.length > 0) && (
+        <section class="resume-sec">
+          <h2>Certifications</h2>
+          <ul class="resume-items">
+            {certs.active.map((c) => (
+              <li>
+                <div class="ri-top">
+                  <strong>{c.data.name}</strong>
+                  <span class="ri-when">{c.data.issued ? formatDate(c.data.issued, my) : ''}{c.data.expires ? ` – ${formatDate(c.data.expires, my)}` : ''}</span>
+                </div>
+                <span class="ri-sub">
+                  {c.data.issuer}{c.data.credentialId ? ` · ID ${c.data.credentialId}` : ''}
+                  {c.data.verifyUrl && (<> · <a href={c.data.verifyUrl}>verify</a></>)}
+                </span>
+              </li>
+            ))}
+            {certs.pursuing.map((c) => (
+              <li>
+                <div class="ri-top">
+                  <strong>{c.data.name}</strong>
+                  <span class="ri-when">In progress{c.data.target ? ` · target ${formatDate(c.data.target, my)}` : ''}</span>
+                </div>
+                <span class="ri-sub">{c.data.issuer}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {exp.length > 0 && (
+        <section class="resume-sec">
+          <h2>Experience</h2>
+          <ul class="resume-items">
+            {exp.map((e) => (
+              <li>
+                <div class="ri-top"><strong>{e.role} · {e.org}</strong>{e.period && <span class="ri-when">{e.period}</span>}</div>
+                {e.description && <p>{e.description}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {(r.projects ?? []).length > 0 && (
+        <section class="resume-sec">
+          <h2>Projects</h2>
+          <ul class="resume-items">
+            {(r.projects ?? []).map((p) => (
+              <li>
+                <div class="ri-top">
+                  <strong>{p.link ? <a href={fixUrl(p.link)}>{p.name}</a> : p.name}</strong>
+                  {list(p.tech).length > 0 && <span class="ri-when">{list(p.tech).join(' · ')}</span>}
+                </div>
+                {p.description && <p>{p.description}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {posts.length > 0 && (
+        <section class="resume-sec">
+          <h2>Selected write-ups</h2>
+          <ul class="resume-items">
+            {posts.map((p) => (
+              <li>
+                <div class="ri-top"><strong><a href={`/writeups/${p.id}/`}>{p.data.title}</a></strong><span class="ri-when">{p.data.category}</span></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {(r.education ?? []).length > 0 && (
+        <section class="resume-sec">
+          <h2>Education</h2>
+          <ul class="resume-items">
+            {(r.education ?? []).map((e) => (
+              <li>
+                <div class="ri-top"><strong>{e.degree}</strong>{e.period && <span class="ri-when">{e.period}</span>}</div>
+                <span class="ri-sub">{e.school}</span>
+                {e.details && <p>{e.details}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {list(r.interests).length > 0 && (
+        <section class="resume-sec">
+          <h2>Interests</h2>
+          <p>{list(r.interests).join(' · ')}</p>
+        </section>
+      )}
+    </article>
+  </div>
+</Base>
+
+<script>
+  document.getElementById('print-resume')?.addEventListener('click', () => window.print());
+</script>

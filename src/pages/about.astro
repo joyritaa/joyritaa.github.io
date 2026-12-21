@@ -4,6 +4,7 @@ import Base from '../layouts/Base.astro';
 import Avatar from '../components/Avatar.astro';
 import CertCard from '../components/CertCard.astro';
 import Platforms from '../components/Platforms.astro';
+import HireMe from '../components/HireMe.astro';
 import settings from '../data/settings.json';
 import { getCertifications } from '../lib/utils';
 
@@ -16,7 +17,7 @@ const certs = await getCertifications();
 const skillCols = [
   { title: 'Offensive', items: redSkills, cls: 't-red' },
   { title: 'Defensive', items: blueSkills, cls: 't-blue' },
-  { title: 'General', items: skills, cls: 't-purple' },
+  { title: 'Development & data', items: skills, cls: 't-purple' },
 ].filter((c) => c.items.length > 0);
 ---
 
@@ -127,14 +128,7 @@ const skillCols = [
       <Platforms />
     </section>
 
-    {
-      settings.email && (
-        <section class="section">
-          <div class="section-head" data-reveal><div><p class="eyebrow">Contact</p><h2>Get in touch</h2><p>For collaborations, a tip about an incident, or a chat about security.</p></div></div>
-          <a class="btn btn-primary" href={`mailto:${settings.email}`}>{settings.email}</a>
-        </section>
-      )
-    }
+    <HireMe />
   </div>
 </Base>
 

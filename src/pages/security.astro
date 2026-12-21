@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import settings from '../data/settings.json';
+import { fixUrl } from '../lib/utils';
+const linkedin = fixUrl(settings.socials.linkedin);
+---
+
+<Base title="Security policy" description="How to report a security issue on this site.">
+  <div class="backdrop">
+    <div class="container">
+      <header class="page-head">
+        <p class="eyebrow"><span class="gradient-text">security.txt</span></p>
+        <h1>Security policy</h1>
+        <p>Practising what I write about.</p>
+      </header>
+    </div>
+  </div>
+  <div class="container">
+    <div class="prose" style="max-width:var(--prose);margin-top:32px">
+      <p>If you've found a security issue on this site, thank you. Please report it privately before sharing it publicly.</p>
+      <ul>
+        {settings.email && <li>Email: <a href={`mailto:${settings.email}`}>{settings.email}</a></li>}
+        {linkedin && <li>LinkedIn: <a href={linkedin}>message me</a></li>}
+        <li>Machine-readable contact details: <a href="/.well-known/security.txt"><code>/.well-known/security.txt</code></a></li>
+      </ul>
+      <h2>Scope</h2>
+      <p>This is a static site hosted on GitHub Pages. In scope: content and code served from <code>{new URL('/', Astro.site).host}</code>. Out of scope: GitHub's own infrastructure, denial of service, and automated scanner output with no demonstrated impact.</p>
+      <h2>How this site is hardened</h2>
+      <ul>
+        <li>No server, database or login on the public site: every page is pre-built static HTML.</li>
+        <li>A Content-Security-Policy limits which scripts, frames and connections pages may load.</li>
+        <li>Indicators of compromise in write-ups are defanged automatically, so they can't be clicked by accident.</li>
+        <li>The admin panel signs in with a GitHub token scoped to this one repository.</li>
+      </ul>
+    </div>
+  </div>
+</Base>

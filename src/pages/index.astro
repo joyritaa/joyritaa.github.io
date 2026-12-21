@@ -5,6 +5,7 @@ import PostItem from '../components/PostItem.astro';
 import Avatar from '../components/Avatar.astro';
 import Icon from '../components/Icon.astro';
 import Platforms from '../components/Platforms.astro';
+import HireMe from '../components/HireMe.astro';
 import settings from '../data/settings.json';
 import { TRACKS } from '../lib/categories';
 import { getWriteups, getCertifications, postTrack, slugify } from '../lib/utils';
@@ -209,6 +210,8 @@ const certLabel = (name: string, short?: string) => short || name.replace(/[^A-Z
     </div>
     <Platforms />
   </section>
+
+  <div class="container"><HireMe /></div>
 </Base>
 
 <script>
