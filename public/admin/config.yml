@@ -1,70 +1,531 @@
 # Admin panel configuration (Sveltia CMS, Decap-compatible).
-# Every save in the admin panel becomes a commit in your GitHub repo,
-# which triggers the GitHub Action that rebuilds and redeploys the site.
+# Every save in the admin panel becomes a commit on main, which rebuilds the site.
+# Category names must match src/lib/categories.ts.
 
 backend:
   name: github
-  repo: joyritaa/joyritaa.github.io   # owner/repo
-  branch: main                        # change to "master" if that's your default branch
+  repo: joyritaa/joyritaa.github.io
+  branch: main
   commit_messages:
-    create: "Create {{collection}} “{{slug}}”"
-    update: "Update {{collection}} “{{slug}}”"
-    delete: "Delete {{collection}} “{{slug}}”"
-    uploadMedia: "Upload “{{path}}”"
-    deleteMedia: "Delete “{{path}}”"
-
+    create: Create {{collection}} “{{slug}}”
+    update: Update {{collection}} “{{slug}}”
+    delete: Delete {{collection}} “{{slug}}”
+    uploadMedia: Upload “{{path}}”
+    deleteMedia: Delete “{{path}}”
 site_url: https://joyritaa.github.io
 display_url: https://joyritaa.github.io
-
 media_folder: public/uploads
 public_folder: /uploads
-
 slug:
   encoding: ascii
   clean_accents: true
-
 collections:
-  # ---------------------------------------------------------------- Write-ups
-  - name: writeups
-    label: Write-ups
-    label_singular: Write-up
-    description: Breach analyses, investigations, threat intel, CTF write-ups and notes.
-    folder: src/content/writeups
+  - name: red_team
+    label: Red Team
+    label_singular: Red Team write-up
+    description: 'Offensive work: CTF & machine write-ups, vulnerability assessment reports, tools & scripts.'
+    folder: src/content/writeups/red
     create: true
     extension: md
     format: frontmatter
-    slug: "{{slug}}"
-    summary: "{{title}} · {{category}} · {{date}}"
-    sortable_fields: [date, title, category]
-    view_filters:
-      - { label: Drafts, field: draft, pattern: true }
-      - { label: Breach Analysis, field: category, pattern: Breach Analysis }
-      - { label: Investigations, field: category, pattern: Investigation }
-    preview_path: "writeups/{{slug}}/"
+    slug: '{{slug}}'
+    summary: '{{title}} · {{category}} · {{date}}'
+    sortable_fields:
+      - date
+      - title
+      - category
+    preview_path: writeups/{{slug}}/
     fields:
-      - { label: Title, name: title, widget: string }
-      - { label: Published date, name: date, widget: datetime, format: "YYYY-MM-DD", time_format: false }
-      - { label: Last updated, name: updated, widget: datetime, format: "YYYY-MM-DD", time_format: false, required: false, hint: "Set this when you add new findings to an older post." }
-      - { label: Summary, name: summary, widget: text, hint: "One or two sentences shown in lists, search results and link previews." }
-      - label: Category
+      - label: Title
+        name: title
+        widget: string
+      - label: Published date
+        name: date
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+      - label: Last updated
+        name: updated
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+        required: false
+        hint: Set this when you add new findings to an older post.
+      - label: Summary
+        name: summary
+        widget: text
+        hint: One or two sentences shown in lists, search and link previews.
+      - label: Type of write-up
         name: category
         widget: select
-        options: [Breach Analysis, Investigation, Threat Intel, CTF & Labs, Research, Notes]
-        default: Breach Analysis
-      - { label: Tags, name: tags, widget: list, required: false, hint: "e.g. ransomware, phishing, CVE-2025-1234, healthcare" }
+        options:
+          - CTF & Machines
+          - Vulnerability Assessment
+          - Tools & Scripts
+        default: CTF & Machines
+      - label: Platform
+        name: platform
+        widget: select
+        required: false
+        options:
+          - Hack The Box
+          - TryHackMe
+          - VulnHub
+          - OffSec Proving Grounds
+          - PortSwigger Academy
+          - Other
+      - label: Difficulty
+        name: difficulty
+        widget: select
+        required: false
+        options:
+          - Very Easy
+          - Easy
+          - Medium
+          - Hard
+          - Insane
+      - label: Machine status
+        name: machineStatus
+        widget: select
+        required: false
+        options:
+          - Retired
+          - Active
+        hint: Write-ups marked Active stay hidden from the live site until you change this to Retired. Never publish flags.
+      - label: CVSS score (0–10)
+        name: cvss
+        widget: number
+        value_type: float
+        min: 0
+        max: 10
+        step: 0.1
+        required: false
+        hint: For vulnerability assessment reports.
+      - label: Tags
+        name: tags
+        widget: list
+        required: false
+        hint: e.g. active-directory, phishing, CVE-2025-1234
       - label: Severity
         name: severity
         widget: select
         required: false
-        options: [Informational, Low, Medium, High, Critical]
+        options:
+          - Informational
+          - Low
+          - Medium
+          - High
+          - Critical
       - label: TLP
         name: tlp
         widget: select
         required: false
-        hint: "Traffic Light Protocol label. Only publish CLEAR content on a public site."
-        options: [CLEAR, GREEN, AMBER, RED]
-      - { label: Cover image, name: cover, widget: image, required: false }
-      - { label: Draft (hide from the live site), name: draft, widget: boolean, default: false }
+        options:
+          - CLEAR
+          - GREEN
+          - AMBER
+          - RED
+        hint: Traffic Light Protocol. Only publish CLEAR content on a public site.
+      - label: MITRE ATT&CK technique IDs
+        name: attack
+        widget: list
+        required: false
+        hint: e.g. T1558.003. Each one links to the ATT&CK page.
+      - label: Tools used
+        name: tools
+        widget: list
+        required: false
+      - label: Code repository link
+        name: repo
+        widget: string
+        required: false
+      - label: Cover image / diagram
+        name: cover
+        widget: image
+        required: false
+      - label: Draft (hide from the live site)
+        name: draft
+        widget: boolean
+        default: false
+      - label: Body
+        name: body
+        widget: markdown
+        default: |
+          ## Summary
+
+          | | |
+          | --- | --- |
+          | **Target** | |
+          | **OS** | |
+          | **Foothold** | |
+          | **Privilege escalation** | |
+
+          ## Reconnaissance
+
+          ```bash
+          nmap -sC -sV -p- -oN nmap/full TARGET
+          ```
+
+          ## Enumeration
+
+          ## Exploitation / foothold
+
+          ## Privilege escalation
+
+          ## Findings & risk
+
+          | Finding | CVSS | Impact | Remediation |
+          | --- | --- | --- | --- |
+          | | | | |
+
+          ## Defender's view
+
+          What would have caught each stage? Which log, alert or hardening step?
+
+          ## Lessons learned
+  - name: blue_team
+    label: Blue Team
+    label_singular: Blue Team write-up
+    description: 'Defensive work: home lab, detection engineering, incident response & threat hunting.'
+    folder: src/content/writeups/blue
+    create: true
+    extension: md
+    format: frontmatter
+    slug: '{{slug}}'
+    summary: '{{title}} · {{category}} · {{date}}'
+    sortable_fields:
+      - date
+      - title
+      - category
+    preview_path: writeups/{{slug}}/
+    fields:
+      - label: Title
+        name: title
+        widget: string
+      - label: Published date
+        name: date
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+      - label: Last updated
+        name: updated
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+        required: false
+        hint: Set this when you add new findings to an older post.
+      - label: Summary
+        name: summary
+        widget: text
+        hint: One or two sentences shown in lists, search and link previews.
+      - label: Type of write-up
+        name: category
+        widget: select
+        options:
+          - Home Lab
+          - Detection Engineering
+          - Incident Response & Hunting
+        default: Detection Engineering
+      - label: Tags
+        name: tags
+        widget: list
+        required: false
+        hint: e.g. active-directory, phishing, CVE-2025-1234
+      - label: Severity
+        name: severity
+        widget: select
+        required: false
+        options:
+          - Informational
+          - Low
+          - Medium
+          - High
+          - Critical
+      - label: TLP
+        name: tlp
+        widget: select
+        required: false
+        options:
+          - CLEAR
+          - GREEN
+          - AMBER
+          - RED
+        hint: Traffic Light Protocol. Only publish CLEAR content on a public site.
+      - label: MITRE ATT&CK technique IDs
+        name: attack
+        widget: list
+        required: false
+        hint: e.g. T1558.003. Each one links to the ATT&CK page.
+      - label: Tools used
+        name: tools
+        widget: list
+        required: false
+      - label: Code repository link
+        name: repo
+        widget: string
+        required: false
+      - label: Cover image / diagram
+        name: cover
+        widget: image
+        required: false
+      - label: Draft (hide from the live site)
+        name: draft
+        widget: boolean
+        default: false
+      - label: Body
+        name: body
+        widget: markdown
+        default: |
+          ## Scope
+
+          - **Trigger / goal:**
+          - **Data sources:**
+          - **Environment:**
+
+          ## Evidence
+
+          ```text
+          paste relevant log lines here
+          ```
+
+          ## Analysis
+
+          ## Detection
+
+          ```yaml
+          title:
+          logsource:
+            product:
+          detection:
+            selection:
+            condition: selection
+          level: medium
+          ```
+
+          ## Findings
+
+          | # | Finding | Confidence |
+          | --- | --- | --- |
+          | 1 | | |
+
+          ## Recommendations
+
+          ## What I learned
+  - name: purple_team
+    label: Purple Team
+    label_singular: Attack & Detect case study
+    description: 'Attack-and-detect case studies: the attack, the telemetry, the detection, and validation.'
+    folder: src/content/writeups/purple
+    create: true
+    extension: md
+    format: frontmatter
+    slug: '{{slug}}'
+    summary: '{{title}} · {{category}} · {{date}}'
+    sortable_fields:
+      - date
+      - title
+      - category
+    preview_path: writeups/{{slug}}/
+    fields:
+      - label: Title
+        name: title
+        widget: string
+      - label: Published date
+        name: date
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+      - label: Last updated
+        name: updated
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+        required: false
+        hint: Set this when you add new findings to an older post.
+      - label: Summary
+        name: summary
+        widget: text
+        hint: One or two sentences shown in lists, search and link previews.
+      - label: Category
+        name: category
+        widget: hidden
+        default: Attack & Detect
+      - label: Tags
+        name: tags
+        widget: list
+        required: false
+        hint: e.g. active-directory, phishing, CVE-2025-1234
+      - label: Severity
+        name: severity
+        widget: select
+        required: false
+        options:
+          - Informational
+          - Low
+          - Medium
+          - High
+          - Critical
+      - label: TLP
+        name: tlp
+        widget: select
+        required: false
+        options:
+          - CLEAR
+          - GREEN
+          - AMBER
+          - RED
+        hint: Traffic Light Protocol. Only publish CLEAR content on a public site.
+      - label: MITRE ATT&CK technique IDs
+        name: attack
+        widget: list
+        required: false
+        hint: e.g. T1558.003. Each one links to the ATT&CK page.
+      - label: Tools used
+        name: tools
+        widget: list
+        required: false
+      - label: Code repository link
+        name: repo
+        widget: string
+        required: false
+      - label: Cover image / diagram
+        name: cover
+        widget: image
+        required: false
+      - label: Draft (hide from the live site)
+        name: draft
+        widget: boolean
+        default: false
+      - label: Body
+        name: body
+        widget: markdown
+        default: |
+          ## Objective
+
+          ## Lab setup
+
+          | Host | Role | Telemetry |
+          | --- | --- | --- |
+          | | | |
+
+          ## Red: the attack
+
+          ```bash
+          ```
+
+          ## The telemetry
+
+          Which events or logs did the attack produce?
+
+          ## Blue: the detection
+
+          ```yaml
+          title:
+          logsource:
+          detection:
+            selection:
+            condition: selection
+          level: medium
+          ```
+
+          ## Validation
+
+          | Test | Expected | Result |
+          | --- | --- | --- |
+          | Run the attack | Alert fires | |
+          | Normal activity | No alert | |
+
+          ## Hardening
+
+          ## What I learned
+  - name: field_notes
+    label: Field Notes
+    label_singular: Field note
+    description: Breach analysis of public incidents, and shorter notes.
+    folder: src/content/writeups/notes
+    create: true
+    extension: md
+    format: frontmatter
+    slug: '{{slug}}'
+    summary: '{{title}} · {{category}} · {{date}}'
+    sortable_fields:
+      - date
+      - title
+      - category
+    preview_path: writeups/{{slug}}/
+    fields:
+      - label: Title
+        name: title
+        widget: string
+      - label: Published date
+        name: date
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+      - label: Last updated
+        name: updated
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+        required: false
+        hint: Set this when you add new findings to an older post.
+      - label: Summary
+        name: summary
+        widget: text
+        hint: One or two sentences shown in lists, search and link previews.
+      - label: Type of write-up
+        name: category
+        widget: select
+        options:
+          - Breach Analysis
+          - Notes
+        default: Breach Analysis
+      - label: Tags
+        name: tags
+        widget: list
+        required: false
+        hint: e.g. active-directory, phishing, CVE-2025-1234
+      - label: Severity
+        name: severity
+        widget: select
+        required: false
+        options:
+          - Informational
+          - Low
+          - Medium
+          - High
+          - Critical
+      - label: TLP
+        name: tlp
+        widget: select
+        required: false
+        options:
+          - CLEAR
+          - GREEN
+          - AMBER
+          - RED
+        hint: Traffic Light Protocol. Only publish CLEAR content on a public site.
+      - label: MITRE ATT&CK technique IDs
+        name: attack
+        widget: list
+        required: false
+        hint: e.g. T1558.003. Each one links to the ATT&CK page.
+      - label: Tools used
+        name: tools
+        widget: list
+        required: false
+      - label: Code repository link
+        name: repo
+        widget: string
+        required: false
+      - label: Cover image / diagram
+        name: cover
+        widget: image
+        required: false
+      - label: Draft (hide from the live site)
+        name: draft
+        widget: boolean
+        default: false
       - label: Body
         name: body
         widget: markdown
@@ -89,80 +550,256 @@ collections:
           | --- | --- | --- |
           | | | |
 
-          ## MITRE ATT&CK mapping
-
-          | Tactic | Technique | ID |
-          | --- | --- | --- |
-          | | | |
-
           ## Detection & mitigation
 
           ## Lessons learned
 
           ## References
-
-  # ---------------------------------------------------------------- Site pages
+  - name: certifications
+    label: Certifications
+    label_singular: Certification
+    description: Shown under your profile picture on the homepage and in full on your About page.
+    folder: src/content/certifications
+    create: true
+    extension: md
+    format: frontmatter
+    identifier_field: name
+    slug: '{{name}}'
+    summary: '{{name}} · {{issuer}} · {{status}}'
+    sortable_fields:
+      - order
+      - name
+      - issued
+    fields:
+      - label: Certification name
+        name: name
+        widget: string
+        hint: e.g. CompTIA Security+
+      - label: Short name
+        name: short
+        widget: string
+        required: false
+        hint: Shown on the badge pill under your photo, e.g. Security+
+      - label: Issuer
+        name: issuer
+        widget: string
+        hint: e.g. CompTIA, INE, CrowdStrike, Hack The Box
+      - label: Status
+        name: status
+        widget: select
+        options:
+          - Active
+          - In progress
+          - Expired
+        default: Active
+      - label: Team
+        name: track
+        widget: select
+        required: false
+        options:
+          - Red
+          - Blue
+          - Purple
+          - General
+        default: General
+        hint: Sets the badge colour.
+      - label: Badge image
+        name: badge
+        widget: image
+        required: false
+        hint: Upload the badge from Credly or the issuer (square works best).
+      - label: Verification link
+        name: verifyUrl
+        widget: string
+        required: false
+        hint: Credly or issuer verification URL.
+      - label: Credential ID
+        name: credentialId
+        widget: string
+        required: false
+      - label: Issued
+        name: issued
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+        required: false
+      - label: Expires
+        name: expires
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+        required: false
+      - label: Target exam date (if in progress)
+        name: target
+        widget: datetime
+        format: YYYY-MM-DD
+        time_format: false
+        required: false
+      - label: Study progress % (if in progress)
+        name: progress
+        widget: number
+        value_type: int
+        min: 0
+        max: 100
+        required: false
+      - label: Show under my profile picture
+        name: featured
+        widget: boolean
+        default: true
+      - label: Order (lower shows first)
+        name: order
+        widget: number
+        value_type: int
+        default: 100
+        required: false
   - name: site
     label: Site
-    description: Your About page, homepage text and links.
+    description: Profile picture, About page, homepage text and links.
     files:
-      - name: about
-        label: About page
-        file: src/content/pages/about.md
-        fields:
-          - { label: Headline, name: headline, widget: string }
-          - { label: Role / title, name: role, widget: string, required: false }
-          - { label: Location, name: location, widget: string, required: false }
-          - { label: Photo, name: photo, widget: image, required: false }
-          - { label: Show "open to opportunities", name: available, widget: boolean, default: false }
-          - { label: Bio, name: body, widget: markdown }
-          - label: What I do
-            name: services
-            widget: list
-            required: false
-            summary: "{{fields.title}}"
-            fields:
-              - { label: Title, name: title, widget: string }
-              - { label: Description, name: description, widget: text }
-          - { label: Skills & tools, name: skills, widget: list, required: false }
-          - label: Certifications
-            name: certifications
-            widget: list
-            required: false
-            summary: "{{fields.name}}"
-            fields:
-              - { label: Name, name: name, widget: string }
-              - { label: Issuer, name: issuer, widget: string, required: false }
-              - { label: Year, name: year, widget: string, required: false }
-          - label: Experience
-            name: experience
-            widget: list
-            required: false
-            summary: "{{fields.role}} · {{fields.org}}"
-            fields:
-              - { label: Role, name: role, widget: string }
-              - { label: Organisation, name: org, widget: string }
-              - { label: Period, name: period, widget: string, required: false, hint: "e.g. 2024 – present" }
-              - { label: Description, name: description, widget: text, required: false }
-
       - name: settings
-        label: Site settings & homepage
+        label: Profile picture, homepage & links
         file: src/data/settings.json
         fields:
-          - { label: Site name / handle, name: title, widget: string }
-          - { label: Tagline, name: tagline, widget: string }
-          - { label: Site description (for search engines), name: description, widget: text }
-          - { label: Homepage headline, name: heroTitle, widget: string }
-          - { label: Homepage intro, name: heroText, widget: text }
-          - { label: Contact email, name: email, widget: string, required: false, hint: "Leave empty to hide. It will be public." }
+          - label: Profile picture
+            name: avatar
+            widget: image
+            required: false
+            hint: Shown in the header, on the homepage card and on your About page. Square images work best.
+          - label: Site name / handle
+            name: title
+            widget: string
+          - label: Tagline
+            name: tagline
+            widget: string
+          - label: Site description (for search engines)
+            name: description
+            widget: text
+          - label: Homepage headline
+            name: heroTitle
+            widget: string
+          - label: Homepage intro
+            name: heroText
+            widget: text
+          - label: Typing roles on the homepage
+            name: roles
+            widget: list
+            required: false
+            hint: e.g. purple teamer, detection engineer
+          - label: Contact email
+            name: email
+            widget: string
+            required: false
+            hint: Leave empty to hide. It will be public.
+          - label: Platforms
+            name: platforms
+            widget: object
+            fields:
+              - label: GitHub username
+                name: githubUsername
+                widget: string
+                required: false
+                hint: Shows live repo and follower counts.
+              - label: TryHackMe username
+                name: tryhackmeUsername
+                widget: string
+                required: false
+              - label: TryHackMe public ID (for the live badge)
+                name: tryhackmePublicId
+                widget: string
+                required: false
+                hint: The number after userPublicId= in your TryHackMe badge embed code.
+              - label: Hack The Box profile link
+                name: hacktheboxProfile
+                widget: string
+                required: false
           - label: Social links
             name: socials
             widget: object
             fields:
-              - { label: GitHub, name: github, widget: string, required: false }
-              - { label: LinkedIn, name: linkedin, widget: string, required: false }
-              - { label: X / Twitter, name: x, widget: string, required: false }
-              - { label: Mastodon, name: mastodon, widget: string, required: false }
-              - { label: TryHackMe, name: tryhackme, widget: string, required: false }
-              - { label: Hack The Box, name: hackthebox, widget: string, required: false }
-              - { label: PGP key URL, name: pgp, widget: string, required: false }
+              - label: GitHub
+                name: github
+                widget: string
+                required: false
+              - label: LinkedIn
+                name: linkedin
+                widget: string
+                required: false
+              - label: X / Twitter
+                name: x
+                widget: string
+                required: false
+              - label: Mastodon
+                name: mastodon
+                widget: string
+                required: false
+              - label: PGP key URL
+                name: pgp
+                widget: string
+                required: false
+      - name: about
+        label: About page
+        file: src/content/pages/about.md
+        fields:
+          - label: Headline
+            name: headline
+            widget: string
+          - label: Role / title
+            name: role
+            widget: string
+            required: false
+          - label: Location
+            name: location
+            widget: string
+            required: false
+          - label: Show "open to opportunities"
+            name: available
+            widget: boolean
+            default: false
+          - label: Bio
+            name: body
+            widget: markdown
+          - label: What I do
+            name: services
+            widget: list
+            required: false
+            summary: '{{fields.title}}'
+            fields:
+              - label: Title
+                name: title
+                widget: string
+              - label: Description
+                name: description
+                widget: text
+          - label: Offensive skills & tools
+            name: redSkills
+            widget: list
+            required: false
+          - label: Defensive skills & tools
+            name: blueSkills
+            widget: list
+            required: false
+          - label: General skills
+            name: skills
+            widget: list
+            required: false
+          - label: Experience
+            name: experience
+            widget: list
+            required: false
+            summary: '{{fields.role}} · {{fields.org}}'
+            fields:
+              - label: Role
+                name: role
+                widget: string
+              - label: Organisation
+                name: org
+                widget: string
+              - label: Period
+                name: period
+                widget: string
+                required: false
+                hint: e.g. 2024 – present
+              - label: Description
+                name: description
+                widget: text
+                required: false

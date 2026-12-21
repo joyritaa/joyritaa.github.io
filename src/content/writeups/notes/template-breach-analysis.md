@@ -9,6 +9,10 @@ tags:
   - incident-response
 severity: High
 tlp: CLEAR
+attack:
+  - T1110.004
+  - T1090.003
+  - T1078
 draft: false
 ---
 

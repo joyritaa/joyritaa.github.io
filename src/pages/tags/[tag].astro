@@ -25,12 +25,16 @@ const { label, posts } = Astro.props;
 ---
 
 <Base title={`#${label}`} description={`Write-ups tagged ${label}.`}>
+  <div class="backdrop">
+    <div class="container">
+      <header class="page-head">
+        <p class="eyebrow"><span class="gradient-text">Tag</span></p>
+        <h1>#{label}</h1>
+        <p>{posts.length} write-up{posts.length === 1 ? '' : 's'} · <a href="/writeups/">see all write-ups</a></p>
+      </header>
+    </div>
+  </div>
   <div class="container">
-    <header class="page-head">
-      <p class="eyebrow">Tag</p>
-      <h1>#{label}</h1>
-      <p>{posts.length} write-up{posts.length === 1 ? '' : 's'} · <a href="/writeups/">see all</a></p>
-    </header>
     <ul class="post-list" style="margin-top:32px">
       {posts.map((post) => <PostItem post={post} />)}
     </ul>

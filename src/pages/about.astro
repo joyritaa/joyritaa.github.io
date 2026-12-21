@@ -1,38 +1,85 @@
 ---
 import { getEntry, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import Avatar from '../components/Avatar.astro';
+import CertCard from '../components/CertCard.astro';
+import Platforms from '../components/Platforms.astro';
 import settings from '../data/settings.json';
+import { getCertifications } from '../lib/utils';
 
 const about = await getEntry('pages', 'about');
 if (!about) throw new Error('Missing src/content/pages/about.md');
 const { Content } = await render(about);
-const { headline, role, location, photo, available, services, skills, certifications, experience } = about.data;
+const { headline, role, location, available, services, redSkills, blueSkills, skills, experience } = about.data;
 const roleLine = [role, location].filter(Boolean).join(' · ');
+const certs = await getCertifications();
+const skillCols = [
+  { title: 'Offensive', items: redSkills, cls: 't-red' },
+  { title: 'Defensive', items: blueSkills, cls: 't-blue' },
+  { title: 'General', items: skills, cls: 't-purple' },
+].filter((c) => c.items.length > 0);
 ---
 
 <Base title="About" description={headline}>
-  <div class="container">
-    <header class="about-head">
-      <div>
-        <p class="eyebrow">About</p>
-        <h1>{headline}</h1>
-        {roleLine && <p class="muted" style="margin:12px 0 0">{roleLine}</p>}
-        {available && <span class="status">Open to opportunities and collaborations</span>}
-      </div>
-      {photo && <img src={photo} alt={`Photo of ${settings.title}`} />}
-    </header>
+  <div class="backdrop">
+    <div class="container">
+      <header class="about-hero">
+        <span class="avatar-ring" data-reveal><Avatar eager /></span>
+        <div>
+          <p class="eyebrow" data-reveal><span class="gradient-text">About · {settings.title}</span></p>
+          <h1 data-reveal style="--d:60ms">{headline}</h1>
+          {roleLine && <p class="role" data-reveal style="--d:100ms">{roleLine}</p>}
+          {available && <span class="status" data-reveal style="--d:140ms">Open to opportunities and collaborations</span>}
+        </div>
+      </header>
+    </div>
+  </div>
 
-    <div class="prose" style="max-width: var(--prose)">
+  <div class="container">
+    <div class="prose" style="max-width: var(--prose)" data-reveal>
       <Content />
     </div>
+
+    <section class="section" id="certifications">
+      <div class="section-head" data-reveal>
+        <div>
+          <p class="eyebrow">Credentials</p>
+          <h2>Certifications</h2>
+          <p>Where a credential can be verified, the link goes straight to the issuer.</p>
+        </div>
+      </div>
+      {
+        certs.active.length > 0 ? (
+          <ul class="cert-grid">{certs.active.map((c) => <CertCard cert={c} />)}</ul>
+        ) : (
+          <p class="muted">Certifications will appear here soon.</p>
+        )
+      }
+      {
+        certs.pursuing.length > 0 && (
+          <>
+            <h3 style="font-size:19px;margin:40px 0 16px" data-reveal>Currently pursuing</h3>
+            <ul class="cert-grid">{certs.pursuing.map((c) => <CertCard cert={c} />)}</ul>
+          </>
+        )
+      }
+      {
+        certs.expired.length > 0 && (
+          <>
+            <h3 style="font-size:19px;margin:40px 0 16px" data-reveal>Previously held</h3>
+            <ul class="cert-grid">{certs.expired.map((c) => <CertCard cert={c} />)}</ul>
+          </>
+        )
+      }
+    </section>
 
     {
       services.length > 0 && (
         <section class="section">
-          <div class="section-head"><h2>What I do</h2></div>
+          <div class="section-head" data-reveal><div><p class="eyebrow">Focus</p><h2>What I do</h2></div></div>
           <div class="grid">
-            {services.map((s) => (
-              <article class="card">
+            {services.map((s, i) => (
+              <article class="card" data-reveal style={`--d:${i * 70}ms`}>
                 <h3>{s.title}</h3>
                 <p>{s.description}</p>
               </article>
@@ -43,16 +90,30 @@ const roleLine = [role, location].filter(Boolean).join(' · ');
     }
 
     {
+      skillCols.length > 0 && (
+        <section class="section">
+          <div class="section-head" data-reveal><div><p class="eyebrow">Toolkit</p><h2>Skills & tools</h2></div></div>
+          <div class="skill-cols">
+            {skillCols.map((col, i) => (
+              <div class={`skill-col ${col.cls}`} data-reveal style={`--d:${i * 80}ms`}>
+                <h3>{col.title}</h3>
+                <ul class="skill-list">{col.items.map((s) => <li>{s}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    {
       experience.length > 0 && (
         <section class="section">
-          <div class="section-head"><h2>Experience</h2></div>
+          <div class="section-head" data-reveal><div><p class="eyebrow">Path</p><h2>Experience</h2></div></div>
           <ol class="timeline">
             {experience.map((e) => (
-              <li>
+              <li data-reveal>
                 {e.period && <span class="period">{e.period}</span>}
-                <h3>
-                  {e.role} <span class="muted">· {e.org}</span>
-                </h3>
+                <h3>{e.role} <span class="muted">· {e.org}</span></h3>
                 {e.description && <p>{e.description}</p>}
               </li>
             ))}
@@ -61,43 +122,38 @@ const roleLine = [role, location].filter(Boolean).join(' · ');
       )
     }
 
-    {
-      certifications.length > 0 && (
-        <section class="section">
-          <div class="section-head"><h2>Certifications</h2></div>
-          <ul class="cert-list">
-            {certifications.map((c) => (
-              <li>
-                <strong>{c.name}</strong>
-                <span>{[c.issuer, c.year].filter(Boolean).join(' · ')}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )
-    }
-
-    {
-      skills.length > 0 && (
-        <section class="section">
-          <div class="section-head"><h2>Skills & tools</h2></div>
-          <ul class="skill-list">
-            {skills.map((s) => (
-              <li>{s}</li>
-            ))}
-          </ul>
-        </section>
-      )
-    }
+    <section class="section">
+      <div class="section-head" data-reveal><div><p class="eyebrow">On the ranges</p><h2>Platforms</h2></div></div>
+      <Platforms />
+    </section>
 
     {
       settings.email && (
         <section class="section">
-          <div class="section-head"><h2>Get in touch</h2></div>
-          <p class="muted" style="margin:0 0 16px">For collaborations, tips about an incident, or a chat about security.</p>
+          <div class="section-head" data-reveal><div><p class="eyebrow">Contact</p><h2>Get in touch</h2><p>For collaborations, a tip about an incident, or a chat about security.</p></div></div>
           <a class="btn btn-primary" href={`mailto:${settings.email}`}>{settings.email}</a>
         </section>
       )
     }
   </div>
 </Base>
+
+<script>
+  // Animate "currently pursuing" progress bars when they scroll into view
+  const bars = document.querySelectorAll<HTMLElement>('[data-progress]');
+  const fill = (el: HTMLElement) => { el.style.width = `${el.dataset.progress}%`; };
+  if ('IntersectionObserver' in window) {
+    // Watch the bar's track (the filled part starts at zero width, which can't be observed)
+    const io = new IntersectionObserver((entries) =>
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        const span = e.target.querySelector<HTMLElement>('[data-progress]');
+        if (span) fill(span);
+        io.unobserve(e.target);
+      }),
+    );
+    bars.forEach((b) => b.parentElement && io.observe(b.parentElement));
+  } else {
+    bars.forEach(fill);
+  }
+</script>

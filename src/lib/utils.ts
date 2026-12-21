@@ -1,15 +1,38 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { trackOf, type Track } from './categories';
 
 export type Writeup = CollectionEntry<'writeups'>;
+export type Certification = CollectionEntry<'certifications'>;
 
-/** Published write-ups, newest first. Drafts show up in `npm run dev` but never on the live site. */
+/**
+ * Write-ups that are safe to show, newest first.
+ * Drafts, and CTF write-ups for machines still marked "Active", never appear on the live site.
+ * Both still show up when you preview locally with `npm run dev`.
+ */
 export async function getWriteups(): Promise<Writeup[]> {
-  const all = await getCollection('writeups', ({ data }) => (import.meta.env.PROD ? !data.draft : true));
+  const all = await getCollection('writeups', ({ data }) =>
+    import.meta.env.PROD ? !data.draft && data.machineStatus !== 'Active' : true,
+  );
   return all.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
-export function formatDate(d: Date): string {
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+export async function getCertifications() {
+  const all = await getCollection('certifications');
+  const sorted = all.sort(
+    (a, b) => a.data.order - b.data.order || (b.data.issued?.valueOf() ?? 0) - (a.data.issued?.valueOf() ?? 0),
+  );
+  return {
+    all: sorted,
+    active: sorted.filter((c) => c.data.status === 'Active'),
+    pursuing: sorted.filter((c) => c.data.status === 'In progress'),
+    expired: sorted.filter((c) => c.data.status === 'Expired'),
+  };
+}
+
+export const postTrack = (post: Writeup): Track => trackOf(post.data.category);
+
+export function formatDate(d: Date, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }): string {
+  return d.toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' });
 }
 
 export function readingTime(text = ''): string {
@@ -26,6 +49,25 @@ export function slugify(s: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-export function categoryClass(c: string): string {
-  return `cat-${slugify(c)}`;
+/** CVSS v3 qualitative rating */
+export function cvssRating(score: number): string {
+  if (score === 0) return 'None';
+  if (score < 4) return 'Low';
+  if (score < 7) return 'Medium';
+  if (score < 9) return 'High';
+  return 'Critical';
+}
+
+/** T1558.003 → https://attack.mitre.org/techniques/T1558/003/ */
+export function attackUrl(id: string): string | undefined {
+  const m = id.trim().toUpperCase().match(/^(T\d{4})(?:\.(\d{3}))?$/);
+  if (!m) return undefined;
+  return `https://attack.mitre.org/techniques/${m[1]}/${m[2] ? m[2] + '/' : ''}`;
+}
+
+export function initials(name: string): string {
+  const clean = name.replace(/[^A-Za-z0-9 ]/g, ' ').trim();
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (clean.slice(0, 2) || '4').toUpperCase();
 }

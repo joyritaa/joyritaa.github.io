@@ -1,0 +1,109 @@
+---
+import settings from '../data/settings.json';
+import Icon from './Icon.astro';
+
+const p = settings.platforms as Record<string, string>;
+const gh = p.githubUsername?.trim();
+const thmUser = p.tryhackmeUsername?.trim();
+const thmId = p.tryhackmePublicId?.trim();
+const htb = p.hacktheboxProfile?.trim();
+const any = Boolean(gh || thmUser || thmId || htb);
+---
+
+{
+  any && (
+    <div class="platforms">
+      {(thmUser || thmId) && (
+        <article class="platform" data-reveal>
+          <div class="platform-head">
+            <span class="platform-logo" style="background:#c11111">THM</span>
+            <div>
+              <h3>TryHackMe</h3>
+              {thmUser && <div class="handle">@{thmUser}</div>}
+            </div>
+          </div>
+          {thmId && (
+            <iframe
+              src={`https://tryhackme.com/api/v2/badges/public-profile?userPublicId=${encodeURIComponent(thmId)}`}
+              title="TryHackMe profile badge"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+            />
+          )}
+          {thmUser && (
+            <a class="btn btn-sm" href={`https://tryhackme.com/p/${encodeURIComponent(thmUser)}`} target="_blank" rel="noopener">
+              View profile <Icon name="external" class="arrow" />
+            </a>
+          )}
+        </article>
+      )}
+
+      {htb && (
+        <article class="platform" data-reveal style="--d:80ms">
+          <div class="platform-head">
+            <span class="platform-logo" style="background:#111927;color:#9fef00">HTB</span>
+            <div>
+              <h3>Hack The Box</h3>
+              <div class="handle">Machines, Academy & certifications</div>
+            </div>
+          </div>
+          <a class="btn btn-sm" href={htb} target="_blank" rel="noopener">
+            View HTB profile <Icon name="external" class="arrow" />
+          </a>
+        </article>
+      )}
+
+      {gh && (
+        <article class="platform gh-card" data-reveal data-gh={gh} style="--d:160ms">
+          <div class="platform-head">
+            <span class="platform-logo" style="background:#24292f"><Icon name="github" /></span>
+            <div>
+              <h3>GitHub</h3>
+              <div class="handle">@{gh}</div>
+            </div>
+          </div>
+          <div class="platform-stats">
+            <div><strong data-gh-stat="public_repos">—</strong><span>Repos</span></div>
+            <div><strong data-gh-stat="followers">—</strong><span>Followers</span></div>
+            <div><strong data-gh-stat="since">—</strong><span>Since</span></div>
+          </div>
+          <a class="btn btn-sm" href={`https://github.com/${gh}`} target="_blank" rel="noopener">
+            View GitHub <Icon name="external" class="arrow" />
+          </a>
+        </article>
+      )}
+    </div>
+  )
+}
+
+<script>
+  // Live GitHub stats (public API, cached for an hour in the visitor's browser)
+  const card = document.querySelector<HTMLElement>('.gh-card');
+  const user = card?.dataset.gh;
+  if (card && user) {
+    const key = `gh:${user}`;
+    const fill = (d: { public_repos?: number; followers?: number; created_at?: string }) => {
+      const set = (k: string, v: string) => {
+        const el = card.querySelector(`[data-gh-stat="${k}"]`);
+        if (el) el.textContent = v;
+      };
+      if (d.public_repos != null) set('public_repos', String(d.public_repos));
+      if (d.followers != null) set('followers', String(d.followers));
+      if (d.created_at) set('since', d.created_at.slice(0, 4));
+    };
+    let cached: { t: number; d: object } | null = null;
+    try { cached = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch {}
+    if (cached && Date.now() - cached.t < 3600_000) {
+      fill(cached.d);
+    } else {
+      fetch(`https://api.github.com/users/${encodeURIComponent(user)}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((d) => {
+          fill(d);
+          try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}
+        })
+        .catch(() => {});
+    }
+  }
+</script>

@@ -1,17 +1,29 @@
 {
   "title": "4liceinwiredland",
   "tagline": "Breach analysis, investigations and notes from down the rabbit hole.",
-  "description": "Cybersecurity write-ups: breach breakdowns, investigations, threat intel and lab notes.",
+  "description": "Purple-team cybersecurity portfolio: offensive write-ups, detection engineering, incident response and breach analysis.",
   "heroTitle": "Following the packets down the rabbit hole.",
-  "heroText": "I write about security incidents as they happen, document my own investigations, and share what I learn along the way.",
+  "heroText": "I break systems in the lab, then learn to catch myself doing it. Here you'll find my red and blue team work, attack-and-detect case studies, and breakdowns of real-world breaches.",
+  "avatar": "",
+  "roles": [
+    "purple teamer",
+    "breach analyst",
+    "detection engineer",
+    "CTF player",
+    "incident responder"
+  ],
   "email": "",
+  "platforms": {
+    "githubUsername": "joyritaa",
+    "tryhackmeUsername": "",
+    "tryhackmePublicId": "",
+    "hacktheboxProfile": ""
+  },
   "socials": {
     "github": "https://github.com/joyritaa",
     "linkedin": "",
     "x": "",
     "mastodon": "",
-    "tryhackme": "",
-    "hackthebox": "",
     "pgp": ""
   }
 }

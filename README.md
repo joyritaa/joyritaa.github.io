@@ -59,15 +59,20 @@ GitHub Pages can't run a login server, so the admin panel signs in with a GitHub
 
 | You want to… | In the admin panel |
 | --- | --- |
-| Write about a new breach or investigation | **Write-ups → New Write-up**. The body starts with a ready-made outline (TL;DR, Timeline, IOCs, ATT&CK…). |
-| Save without publishing | Tick **Draft**. Drafts never appear on the live site. |
-| Edit your bio, skills, certs, experience | **Site → About page** |
-| Change your name/handle, homepage text, social links | **Site → Site settings & homepage** |
-| Add images | Use the image button in the editor. Files go to `public/uploads/`. |
+| Post a CTF / machine write-up, pentest report or tool | **Red Team → New** (template included) |
+| Post a home-lab, detection rule or IR / hunting write-up | **Blue Team → New** |
+| Post an attack-and-detect case study | **Purple Team → New** |
+| Write about a breach in the news, or a short note | **Field Notes → New** |
+| Add a certification (or one you're studying for) | **Certifications → New**. Add the Credly/issuer link to show a ✓ Verify button. |
+| Upload your profile picture, change homepage text, add TryHackMe / HTB / GitHub | **Site → Profile picture, homepage & links** |
+| Edit your bio, skills, experience | **Site → About page** |
 
-After you save, the site rebuilds within a minute or two. You can watch progress in the repo's **Actions** tab.
+- Tick **Draft** to save without publishing.
+- Red Team write-ups marked **Machine status: Active** stay hidden automatically until you switch them to **Retired**. Never publish flags.
+- After you save, the site rebuilds within a minute or two (watch the repo's **Actions** tab).
+- Visitors can switch light/dark mode with the button in the header; by default it follows their device.
 
-The two posts that start with **"Template:"** are samples. Delete them, or mark them as Draft, once you've published your own.
+The posts starting with **"Template:"** are samples. Delete them or mark them as Draft once you've published your own.
 
 **Before publishing**, check that a post contains nothing marked above TLP:CLEAR and no un-redacted personal data, credentials or live malware links. Defang indicators where it makes sense (`hxxp://`, `198.51.100[.]23`).
 
@@ -86,7 +91,8 @@ npm run build      # production build into ./dist
 ```
 public/admin/            admin panel (index.html + config.yml)
 public/uploads/          images uploaded through the admin panel
-src/content/writeups/    your posts (Markdown)
+src/content/writeups/    your posts, in red/ blue/ purple/ notes/
+src/content/certifications/  one file per certification
 src/content/pages/       about.md
 src/data/settings.json   site name, homepage text, social links
 src/lib/categories.ts    category list (keep in sync with config.yml)

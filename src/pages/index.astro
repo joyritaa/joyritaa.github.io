@@ -2,60 +2,256 @@
 import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import PostItem from '../components/PostItem.astro';
+import Avatar from '../components/Avatar.astro';
+import Icon from '../components/Icon.astro';
+import Platforms from '../components/Platforms.astro';
 import settings from '../data/settings.json';
-import { getWriteups } from '../lib/utils';
+import { TRACKS } from '../lib/categories';
+import { getWriteups, getCertifications, postTrack, slugify } from '../lib/utils';
 
 const posts = await getWriteups();
 const latest = posts.slice(0, 5);
 const about = await getEntry('pages', 'about');
-const services = about?.data.services ?? [];
+const certs = await getCertifications();
+const featured = certs.active.filter((c) => c.data.featured);
+const pursuing = certs.pursuing.filter((c) => c.data.featured);
+const roles = (settings as { roles?: string[] }).roles?.filter(Boolean) ?? [];
+
+const count = (cat: string) => posts.filter((p) => p.data.category === cat).length;
+const trackCount = (t: string) => posts.filter((p) => postTrack(p) === t).length;
+const stats = [
+  { n: posts.length, label: 'Write-ups published' },
+  { n: count('CTF & Machines'), label: 'Machines & CTFs' },
+  { n: count('Detection Engineering') + count('Attack & Detect'), label: 'Detections & case studies' },
+  { n: certs.active.length, label: 'Certifications' },
+];
+const certLabel = (name: string, short?: string) => short || name.replace(/[^A-Z0-9+]/g, '').slice(0, 4) || name.slice(0, 3);
 ---
 
 <Base>
-  <section class="hero container">
-    <p class="eyebrow">{settings.title}</p>
-    <h1>{settings.heroTitle}</h1>
-    <p>{settings.heroText}</p>
-    <div class="actions">
-      <a class="btn btn-primary" href="/writeups/">Read the write-ups →</a>
-      <a class="btn" href="/about/">About me</a>
+  <div class="backdrop">
+    <section class="container hero">
+      <div>
+        <p class="prompt" data-reveal>
+          <span class="p-user">{settings.title}@wiredland</span>:<span class="p-path">~</span>$ whoami
+        </p>
+        <h1 data-reveal style="--d:60ms">{settings.heroTitle}</h1>
+        {
+          roles.length > 0 && (
+            <p class="typed" data-reveal style="--d:120ms" data-roles={JSON.stringify(roles)}>
+              <span class="gt">&gt;</span>
+              <span class="typed-text">{roles[0]}</span>
+              <span class="caret" aria-hidden="true" />
+            </p>
+          )
+        }
+        <p class="hero-text" data-reveal style="--d:180ms">{settings.heroText}</p>
+        <div class="actions" data-reveal style="--d:240ms">
+          <a class="btn btn-primary" href="/writeups/">Read the write-ups <span class="arrow">→</span></a>
+          <a class="btn" href="/about/">About me</a>
+        </div>
+      </div>
+
+      <aside class="profile-card" data-reveal style="--d:200ms" aria-label="Profile">
+        <span class="avatar-ring"><Avatar eager /></span>
+        <h2>{settings.title}</h2>
+        {about?.data.role && <p class="role">{about.data.role}{about.data.location ? ` · ${about.data.location}` : ''}</p>}
+        {about?.data.available && <span class="status">Open to opportunities</span>}
+
+        <div class="cert-strip">
+          <p class="cert-strip-label">Certifications</p>
+          {
+            featured.length + pursuing.length > 0 ? (
+              <ul class="cert-pills">
+                {featured.map((c) => {
+                  const t = c.data.track && c.data.track !== 'General' ? `t-${c.data.track.toLowerCase()}` : '';
+                  const inner = (
+                    <>
+                      {c.data.badge ? <img src={c.data.badge} alt="" /> : <span class="cert-mini">{certLabel(c.data.name, c.data.short).slice(0, 4)}</span>}
+                      {c.data.short || c.data.name}
+                      {c.data.verifyUrl && <Icon name="check" class="check" />}
+                    </>
+                  );
+                  return (
+                    <li>
+                      {c.data.verifyUrl ? (
+                        <a class={`cert-pill ${t}`} href={c.data.verifyUrl} target="_blank" rel="noopener" title={`${c.data.name} — ${c.data.issuer} (verify)`}>{inner}</a>
+                      ) : (
+                        <span class={`cert-pill ${t}`} title={`${c.data.name} — ${c.data.issuer}`}>{inner}</span>
+                      )}
+                    </li>
+                  );
+                })}
+                {pursuing.map((c) => (
+                  <li>
+                    <span class="cert-pill pursuing" title={`Currently pursuing: ${c.data.name}`}>
+                      <span class="cert-mini" style="background:var(--faint)">…</span>
+                      {c.data.short || c.data.name}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p class="cert-empty">Certifications coming soon.</p>
+            )
+          }
+        </div>
+      </aside>
+    </section>
+
+    <div class="container">
+      <div class="stats" data-reveal>
+        {
+          stats.map((s) => (
+            <div class="stat">
+              <strong data-count={s.n}>{s.n}</strong>
+              <span>{s.label}</span>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+
+  <section class="section container">
+    <div class="section-head" data-reveal>
+      <div>
+        <p class="eyebrow"><span class="gradient-text">Red · Blue · Purple</span></p>
+        <h2>Breaking systems, and defending them.</h2>
+        <p>My work is grouped by mindset, so you can go straight to the offensive or defensive side, or to where they meet.</p>
+      </div>
+    </div>
+
+    <div class="tracks">
+      {
+        (['red', 'blue'] as const).map((key, i) => {
+          const tr = TRACKS[key];
+          return (
+            <article class={`track-card t-${key}`} data-reveal style={`--d:${i * 90}ms`}>
+              <span class="track-icon"><Icon name={key} /></span>
+              <h3>{tr.label} <small>{tr.kicker}</small></h3>
+              <p>{tr.blurb}</p>
+              <ul class="track-cats">
+                {Object.entries(tr.categories).map(([cat, desc]) => (
+                  <li>
+                    <a href={`/writeups/?track=${key}&category=${slugify(cat)}`}>
+                      <strong>{cat}</strong>
+                      <span class="n">{count(cat)}</span>
+                      <span>{desc}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <a class="more" href={`/writeups/?track=${key}`}>All {tr.label} work ({trackCount(key)}) →</a>
+            </article>
+          );
+        })
+      }
+      <article class="track-card t-notes" data-reveal style="--d:180ms">
+        <span class="track-icon"><Icon name="notes" /></span>
+        <h3>{TRACKS.notes.label} <small>{TRACKS.notes.kicker}</small></h3>
+        <p>{TRACKS.notes.blurb}</p>
+        <ul class="track-cats">
+          {
+            Object.entries(TRACKS.notes.categories).map(([cat, desc]) => (
+              <li>
+                <a href={`/writeups/?track=notes&category=${slugify(cat)}`}>
+                  <strong>{cat}</strong>
+                  <span class="n">{count(cat)}</span>
+                  <span>{desc}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <a class="more" href="/writeups/?track=notes">All field notes ({trackCount('notes')}) →</a>
+      </article>
+
+      <article class="track-card t-purple purple-wide" data-reveal>
+        <span class="track-icon"><Icon name="purple" /></span>
+        <div>
+          <h3>{TRACKS.purple.label} <small>{TRACKS.purple.kicker}</small></h3>
+          <p>{TRACKS.purple.categories['Attack & Detect']}</p>
+        </div>
+        <a class="btn" href="/writeups/?track=purple">Attack-and-detect case studies ({trackCount('purple')}) <span class="arrow">→</span></a>
+      </article>
     </div>
   </section>
 
-  {
-    services.length > 0 && (
-      <section class="section container">
-        <div class="section-head">
-          <h2>What I do</h2>
-          <a href="/about/">More about me →</a>
-        </div>
-        <div class="grid">
-          {services.map((s) => (
-            <article class="card">
-              <h3>{s.title}</h3>
-              <p>{s.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-    )
-  }
-
   <section class="section container">
-    <div class="section-head">
-      <h2>Latest write-ups</h2>
-      {posts.length > 5 && <a href="/writeups/">All {posts.length} →</a>}
+    <div class="section-head" data-reveal>
+      <div>
+        <p class="eyebrow">Latest</p>
+        <h2>Recent write-ups</h2>
+      </div>
+      {posts.length > 0 && <a href="/writeups/">Browse all {posts.length} →</a>}
     </div>
     {
       latest.length > 0 ? (
         <ul class="post-list">
-          {latest.map((post) => (
-            <PostItem post={post} />
+          {latest.map((post, i) => (
+            <PostItem post={post} delay={i * 60} />
           ))}
         </ul>
       ) : (
-        <p class="empty">No write-ups published yet — check back soon.</p>
+        <p class="empty">No write-ups published yet. Check back soon.</p>
       )
     }
   </section>
+
+  <section class="section container">
+    <div class="section-head" data-reveal>
+      <div>
+        <p class="eyebrow">On the ranges</p>
+        <h2>Where I practise</h2>
+        <p>Live profiles from the platforms I train on.</p>
+      </div>
+    </div>
+    <Platforms />
+  </section>
 </Base>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Typed role line
+  const typed = document.querySelector<HTMLElement>('.typed');
+  const out = typed?.querySelector<HTMLElement>('.typed-text');
+  let roles: string[] = [];
+  try { roles = JSON.parse(typed?.dataset.roles || '[]'); } catch {}
+  if (typed && out && roles.length > 1 && !reduce) {
+    let i = 0;
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    (async () => {
+      for (;;) {
+        await sleep(2200);
+        const cur = roles[i];
+        for (let n = cur.length; n >= 0; n--) { out.textContent = cur.slice(0, n); await sleep(28); }
+        i = (i + 1) % roles.length;
+        const next = roles[i];
+        for (let n = 1; n <= next.length; n++) { out.textContent = next.slice(0, n); await sleep(55); }
+      }
+    })();
+  }
+
+  // Count-up stats
+  const nums = document.querySelectorAll<HTMLElement>('[data-count]');
+  if (!reduce && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        const el = e.target as HTMLElement;
+        const target = Number(el.dataset.count) || 0;
+        const start = performance.now();
+        const tick = (now: number) => {
+          const p = Math.min(1, (now - start) / 900);
+          el.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3))));
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+        io.unobserve(el);
+      });
+    });
+    nums.forEach((n) => io.observe(n));
+  }
+</script>

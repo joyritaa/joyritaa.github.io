@@ -1,29 +1,43 @@
 ---
 import type { Writeup } from '../lib/utils';
-import { slugify } from '../lib/utils';
+import { slugify, postTrack } from '../lib/utils';
 import PostMeta from './PostMeta.astro';
 
 interface Props {
   post: Writeup;
+  delay?: number;
 }
-const { post } = Astro.props;
-const { title, summary, tags, category } = post.data;
-const searchText = [title, summary, category, ...tags].join(' ').toLowerCase();
+const { post, delay = 0 } = Astro.props;
+const { title, summary, tags, category, platform, attack, tools } = post.data;
+const track = postTrack(post);
+const searchText = [title, summary, category, platform, ...tags, ...attack, ...tools]
+  .filter(Boolean)
+  .join(' ')
+  .toLowerCase();
 ---
 
-<li class="post-item" data-category={slugify(category)} data-search={searchText}>
-  <PostMeta post={post} />
-  <h3><a href={`/writeups/${post.id}/`}>{title}</a></h3>
-  <p>{summary}</p>
-  {
-    tags.length > 0 && (
-      <ul class="tags">
-        {tags.map((t) => (
-          <li>
-            <a class="tag" href={`/tags/${slugify(t)}/`}>#{t}</a>
-          </li>
-        ))}
-      </ul>
-    )
-  }
+<li
+  class={`post-card t-${track}`}
+  data-track={track}
+  data-category={slugify(category)}
+  data-search={searchText}
+  data-reveal
+  style={delay ? `--d:${delay}ms` : undefined}
+>
+  <div>
+    <PostMeta post={post} />
+    <h3><a href={`/writeups/${post.id}/`}>{title}</a></h3>
+    <p>{summary}</p>
+    {
+      tags.length > 0 && (
+        <ul class="tags">
+          {tags.slice(0, 6).map((t) => (
+            <li>
+              <a class="tag" href={`/tags/${slugify(t)}/`}>#{t}</a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
 </li>

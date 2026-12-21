@@ -1,6 +1,7 @@
 ---
 import type { Writeup } from '../lib/utils';
-import { formatDate, readingTime, slugify } from '../lib/utils';
+import { formatDate, readingTime, slugify, postTrack } from '../lib/utils';
+import { TRACKS } from '../lib/categories';
 
 interface Props {
   post: Writeup;
@@ -8,11 +9,13 @@ interface Props {
 }
 const { post, showReading = false } = Astro.props;
 const { category, date, updated, severity, tlp } = post.data;
+const track = postTrack(post);
 ---
 
 <div class="meta">
-  <a class="badge" href={`/writeups/?category=${slugify(category)}`} style="text-decoration:none">{category}</a>
-  {severity && <span class={`badge sev sev-${severity.toLowerCase()}`} title="Severity">{severity}</span>}
+  <a class={`badge badge-dot t-${track}`} href={`/writeups/?track=${track}`} title={TRACKS[track].label}>{TRACKS[track].label}</a>
+  <a class={`badge badge-outline`} href={`/writeups/?track=${track}&category=${slugify(category)}`}>{category}</a>
+  {severity && <span class={`badge sev-${severity.toLowerCase()}`} title="Severity">{severity}</span>}
   {tlp && <span class={`badge tlp tlp-${tlp.toLowerCase()}`} title="Traffic Light Protocol">TLP:{tlp}</span>}
   <time datetime={date.toISOString()}>{formatDate(date)}</time>
   {updated && <span class="dot">· updated {formatDate(updated)}</span>}

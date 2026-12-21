@@ -2,7 +2,7 @@
 title: "Template: Investigating a suspicious PowerShell alert"
 date: 2026-12-20
 summary: "A sample investigation write-up from a home lab, showing how to document scope, evidence, analysis and findings. Everything here is fictional."
-category: Investigation
+category: Incident Response & Hunting
 tags:
   - template
   - dfir
@@ -10,6 +10,14 @@ tags:
   - home-lab
 severity: Medium
 tlp: CLEAR
+attack:
+  - T1566.001
+  - T1204.002
+  - T1059.001
+tools:
+  - Sysmon
+  - CyberChef
+  - Elastic
 draft: false
 ---
 

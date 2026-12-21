@@ -1,0 +1,21 @@
+---
+import settings from '../data/settings.json';
+import { initials } from '../lib/utils';
+
+interface Props {
+  class?: string;
+  eager?: boolean;
+}
+const { class: cls = '', eager = false } = Astro.props;
+const src = (settings as { avatar?: string }).avatar;
+---
+
+<span class:list={['avatar', cls]}>
+  {
+    src ? (
+      <img src={src} alt={`Profile picture of ${settings.title}`} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    ) : (
+      <span aria-hidden="true">{initials(settings.title)}</span>
+    )
+  }
+</span>

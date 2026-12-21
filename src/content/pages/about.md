@@ -2,7 +2,6 @@
 headline: Hi, I'm 4liceinwiredland — I investigate what happens when systems break.
 role: Cybersecurity analyst
 location: ''
-photo: ''
 available: true
 services:
   - title: Breach analysis
@@ -13,6 +12,16 @@ services:
     description: Tracking threat actors, campaigns and indicators of compromise, mapped to MITRE ATT&CK.
   - title: Labs & CTFs
     description: 'Hands-on practice: write-ups from capture-the-flag challenges and home-lab experiments.'
+redSkills:
+  - Reconnaissance & enumeration
+  - Web application testing
+  - Privilege escalation
+  - Active Directory attacks
+blueSkills:
+  - SIEM (Splunk, Elastic, Wazuh)
+  - Sysmon & Windows event logs
+  - Sigma / YARA rules
+  - PCAP analysis
 skills:
   - Incident response
   - Digital forensics
@@ -20,7 +29,6 @@ skills:
   - OSINT
   - Log analysis
   - MITRE ATT&CK
-certifications: []
 experience: []
 ---
 

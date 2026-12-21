@@ -1,36 +1,58 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PostItem from '../../components/PostItem.astro';
-import { CATEGORIES } from '../../lib/categories';
-import { getWriteups, slugify } from '../../lib/utils';
+import Icon from '../../components/Icon.astro';
+import { TRACKS, TRACK_KEYS, trackOf } from '../../lib/categories';
+import { getWriteups, slugify, postTrack } from '../../lib/utils';
 
 const posts = await getWriteups();
-const counts = Object.fromEntries(CATEGORIES.map((c) => [c, posts.filter((p) => p.data.category === c).length]));
-const usedCategories = CATEGORIES.filter((c) => counts[c] > 0);
+const trackCount = (t: string) => posts.filter((p) => postTrack(p) === t).length;
+const catCount = (c: string) => posts.filter((p) => p.data.category === c).length;
+const allCategories = TRACK_KEYS.flatMap((k) => Object.keys(TRACKS[k].categories));
 ---
 
-<Base title="Write-ups" description="Breach analysis, investigations, threat intel and lab notes.">
-  <div class="container">
-    <header class="page-head">
-      <p class="eyebrow">Write-ups</p>
-      <h1>Incidents, investigations & notes</h1>
-      <p>Breakdowns of public breaches, my own investigations, and everything I learn along the way.</p>
-    </header>
+<Base title="Write-ups" description="Red team, blue team and purple team write-ups, plus breach analysis and notes.">
+  <div class="backdrop">
+    <div class="container">
+      <header class="page-head">
+        <p class="eyebrow" data-reveal><span class="gradient-text">Write-ups</span></p>
+        <h1 data-reveal style="--d:60ms">Offence, defence, and everything in between.</h1>
+        <p data-reveal style="--d:120ms">Filter by team, narrow down by type of work, or search for a tool, technique ID or tag.</p>
+      </header>
+    </div>
+  </div>
 
-    <div class="toolbar">
-      <div class="chips" role="group" aria-label="Filter by category">
-        <button class="chip" data-filter="all" aria-pressed="true">All<span class="count">{posts.length}</span></button>
+  <div class="container">
+    <div class="filters">
+      <div class="filters-row">
+        <div class="segmented" role="group" aria-label="Filter by team">
+          <button type="button" data-track="all" aria-pressed="true">All <span class="count">{posts.length}</span></button>
+          {
+            TRACK_KEYS.map((k) => (
+              <button type="button" class={`t-${k}`} data-track={k} aria-pressed="false">
+                {TRACKS[k].label} <span class="count">{trackCount(k)}</span>
+              </button>
+            ))
+          }
+        </div>
+        <label class="search-wrap">
+          <span class="sr-only">Search write-ups</span>
+          <Icon name="search" />
+          <input class="search" type="search" placeholder="Search: tool, T1558, tag…" autocomplete="off" />
+        </label>
+      </div>
+      <div class="chips" role="group" aria-label="Filter by type">
         {
-          usedCategories.map((c) => (
-            <button class="chip" data-filter={slugify(c)} aria-pressed="false">
-              {c}
-              <span class="count">{counts[c]}</span>
+          allCategories.map((c) => (
+            <button type="button" class={`chip t-${trackOf(c)}`} data-category={slugify(c)} data-chip-track={trackOf(c)} aria-pressed="false">
+              {c} · {catCount(c)}
             </button>
           ))
         }
       </div>
-      <input class="search" type="search" placeholder="Search titles, tags…" aria-label="Search write-ups" />
     </div>
+
+    <p class="result-count" aria-live="polite"></p>
 
     {
       posts.length > 0 ? (
@@ -43,41 +65,77 @@ const usedCategories = CATEGORIES.filter((c) => counts[c] > 0);
         <p class="empty">No write-ups published yet.</p>
       )
     }
-    <p class="empty" id="no-results" hidden>Nothing matches that filter.</p>
+    <p class="empty" id="no-results" hidden>Nothing matches that filter yet. Try another team or clear the search.</p>
   </div>
 </Base>
 
 <script>
+  const trackBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.segmented button'));
   const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('.chip'));
   const search = document.querySelector<HTMLInputElement>('.search');
-  const items = Array.from(document.querySelectorAll<HTMLLIElement>('.post-item'));
+  const items = Array.from(document.querySelectorAll<HTMLLIElement>('.post-card'));
   const none = document.getElementById('no-results');
-  let active = new URLSearchParams(location.search).get('category') || 'all';
-  if (!chips.some((c) => c.dataset.filter === active)) active = 'all';
+  const counter = document.querySelector<HTMLElement>('.result-count');
+
+  const params = new URLSearchParams(location.search);
+  let track = params.get('track') || 'all';
+  let category = params.get('category') || '';
+  if (!trackBtns.some((b) => b.dataset.track === track)) track = 'all';
+  if (!chips.some((c) => c.dataset.category === category)) category = '';
+  // A category implies its team
+  if (category && track === 'all') {
+    track = chips.find((c) => c.dataset.category === category)?.dataset.chipTrack || 'all';
+  }
+  if (search && params.get('q')) search.value = params.get('q') || '';
+
+  function syncUrl() {
+    const url = new URL(location.href);
+    track === 'all' ? url.searchParams.delete('track') : url.searchParams.set('track', track);
+    category ? url.searchParams.set('category', category) : url.searchParams.delete('category');
+    const q = search?.value.trim();
+    q ? url.searchParams.set('q', q) : url.searchParams.delete('q');
+    history.replaceState(null, '', url);
+  }
 
   function apply() {
     const q = (search?.value || '').trim().toLowerCase();
     let shown = 0;
     for (const li of items) {
-      const okCat = active === 'all' || li.dataset.category === active;
-      const okText = !q || (li.dataset.search || '').includes(q);
-      li.hidden = !(okCat && okText);
-      if (!li.hidden) shown++;
+      const ok =
+        (track === 'all' || li.dataset.track === track) &&
+        (!category || li.dataset.category === category) &&
+        (!q || (li.dataset.search || '').includes(q));
+      li.hidden = !ok;
+      if (ok) shown++;
     }
-    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.filter === active)));
+    trackBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.track === track)));
+    chips.forEach((c) => {
+      c.hidden = track !== 'all' && c.dataset.chipTrack !== track;
+      c.setAttribute('aria-pressed', String(c.dataset.category === category));
+    });
     if (none) none.hidden = shown > 0 || items.length === 0;
+    if (counter) counter.textContent = items.length ? `${shown} of ${items.length} write-ups` : '';
   }
 
-  chips.forEach((chip) =>
-    chip.addEventListener('click', () => {
-      active = chip.dataset.filter || 'all';
-      const url = new URL(location.href);
-      if (active === 'all') url.searchParams.delete('category');
-      else url.searchParams.set('category', active);
-      history.replaceState(null, '', url);
+  trackBtns.forEach((b) =>
+    b.addEventListener('click', () => {
+      track = b.dataset.track || 'all';
+      category = '';
+      syncUrl();
       apply();
     }),
   );
-  search?.addEventListener('input', apply);
+  chips.forEach((c) =>
+    c.addEventListener('click', () => {
+      category = category === c.dataset.category ? '' : c.dataset.category || '';
+      if (category) track = c.dataset.chipTrack || track;
+      syncUrl();
+      apply();
+    }),
+  );
+  search?.addEventListener('input', () => {
+    syncUrl();
+    apply();
+  });
   apply();
 </script>
