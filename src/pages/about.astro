@@ -1,0 +1,103 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import settings from '../data/settings.json';
+
+const about = await getEntry('pages', 'about');
+if (!about) throw new Error('Missing src/content/pages/about.md');
+const { Content } = await render(about);
+const { headline, role, location, photo, available, services, skills, certifications, experience } = about.data;
+const roleLine = [role, location].filter(Boolean).join(' · ');
+---
+
+<Base title="About" description={headline}>
+  <div class="container">
+    <header class="about-head">
+      <div>
+        <p class="eyebrow">About</p>
+        <h1>{headline}</h1>
+        {roleLine && <p class="muted" style="margin:12px 0 0">{roleLine}</p>}
+        {available && <span class="status">Open to opportunities and collaborations</span>}
+      </div>
+      {photo && <img src={photo} alt={`Photo of ${settings.title}`} />}
+    </header>
+
+    <div class="prose" style="max-width: var(--prose)">
+      <Content />
+    </div>
+
+    {
+      services.length > 0 && (
+        <section class="section">
+          <div class="section-head"><h2>What I do</h2></div>
+          <div class="grid">
+            {services.map((s) => (
+              <article class="card">
+                <h3>{s.title}</h3>
+                <p>{s.description}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    {
+      experience.length > 0 && (
+        <section class="section">
+          <div class="section-head"><h2>Experience</h2></div>
+          <ol class="timeline">
+            {experience.map((e) => (
+              <li>
+                {e.period && <span class="period">{e.period}</span>}
+                <h3>
+                  {e.role} <span class="muted">· {e.org}</span>
+                </h3>
+                {e.description && <p>{e.description}</p>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )
+    }
+
+    {
+      certifications.length > 0 && (
+        <section class="section">
+          <div class="section-head"><h2>Certifications</h2></div>
+          <ul class="cert-list">
+            {certifications.map((c) => (
+              <li>
+                <strong>{c.name}</strong>
+                <span>{[c.issuer, c.year].filter(Boolean).join(' · ')}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      skills.length > 0 && (
+        <section class="section">
+          <div class="section-head"><h2>Skills & tools</h2></div>
+          <ul class="skill-list">
+            {skills.map((s) => (
+              <li>{s}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      settings.email && (
+        <section class="section">
+          <div class="section-head"><h2>Get in touch</h2></div>
+          <p class="muted" style="margin:0 0 16px">For collaborations, tips about an incident, or a chat about security.</p>
+          <a class="btn btn-primary" href={`mailto:${settings.email}`}>{settings.email}</a>
+        </section>
+      )
+    }
+  </div>
+</Base>

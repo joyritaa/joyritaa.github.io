@@ -1,0 +1,38 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostItem from '../../components/PostItem.astro';
+import { getWriteups, slugify, type Writeup } from '../../lib/utils';
+
+export async function getStaticPaths() {
+  const posts = await getWriteups();
+  const byTag = new Map<string, { label: string; posts: Writeup[] }>();
+  for (const post of posts) {
+    for (const t of post.data.tags) {
+      const key = slugify(t);
+      if (!key) continue;
+      if (!byTag.has(key)) byTag.set(key, { label: t, posts: [] });
+      byTag.get(key)!.posts.push(post);
+    }
+  }
+  return [...byTag].map(([tag, v]) => ({ params: { tag }, props: v }));
+}
+
+interface Props {
+  label: string;
+  posts: Writeup[];
+}
+const { label, posts } = Astro.props;
+---
+
+<Base title={`#${label}`} description={`Write-ups tagged ${label}.`}>
+  <div class="container">
+    <header class="page-head">
+      <p class="eyebrow">Tag</p>
+      <h1>#{label}</h1>
+      <p>{posts.length} write-up{posts.length === 1 ? '' : 's'} · <a href="/writeups/">see all</a></p>
+    </header>
+    <ul class="post-list" style="margin-top:32px">
+      {posts.map((post) => <PostItem post={post} />)}
+    </ul>
+  </div>
+</Base>

@@ -1,0 +1,80 @@
+---
+import '../styles/global.css';
+import settings from '../data/settings.json';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  type?: 'website' | 'article';
+}
+
+const { title, description = settings.description, image, type = 'website' } = Astro.props;
+const fullTitle = title ? `${title} · ${settings.title}` : `${settings.title} — ${settings.tagline}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = image ? new URL(image, Astro.site).href : undefined;
+const path = Astro.url.pathname;
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+
+const s = settings.socials as Record<string, string>;
+const socialLinks = [
+  ['GitHub', s.github],
+  ['LinkedIn', s.linkedin],
+  ['X', s.x],
+  ['Mastodon', s.mastodon],
+  ['TryHackMe', s.tryhackme],
+  ['Hack The Box', s.hackthebox],
+  ['PGP key', s.pgp],
+].filter(([, url]) => url);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={settings.title} href="/rss.xml" />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container">
+        <a class="brand" href="/" aria-label={`${settings.title} — home`}>
+          <span class="brand-mark" aria-hidden="true">4</span>
+          <span class="brand-text">{settings.title}</span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          <a href="/" aria-current={isActive('/') ? 'page' : undefined}>Home</a>
+          <a href="/writeups/" aria-current={isActive('/writeups') || isActive('/tags') ? 'page' : undefined}>Write-ups</a>
+          <a href="/about/" aria-current={isActive('/about') ? 'page' : undefined}>About</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <span>© {new Date().getFullYear()} {settings.title}</span>
+        <ul class="socials">
+          {socialLinks.map(([label, url]) => <li><a href={url} rel="me noopener" target="_blank">{label}</a></li>)}
+          {settings.email && <li><a href={`mailto:${settings.email}`}>Email</a></li>}
+          <li><a href="/rss.xml">RSS</a></li>
+        </ul>
+      </div>
+    </footer>
+  </body>
+</html>

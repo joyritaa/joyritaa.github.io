@@ -1,0 +1,83 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostItem from '../../components/PostItem.astro';
+import { CATEGORIES } from '../../lib/categories';
+import { getWriteups, slugify } from '../../lib/utils';
+
+const posts = await getWriteups();
+const counts = Object.fromEntries(CATEGORIES.map((c) => [c, posts.filter((p) => p.data.category === c).length]));
+const usedCategories = CATEGORIES.filter((c) => counts[c] > 0);
+---
+
+<Base title="Write-ups" description="Breach analysis, investigations, threat intel and lab notes.">
+  <div class="container">
+    <header class="page-head">
+      <p class="eyebrow">Write-ups</p>
+      <h1>Incidents, investigations & notes</h1>
+      <p>Breakdowns of public breaches, my own investigations, and everything I learn along the way.</p>
+    </header>
+
+    <div class="toolbar">
+      <div class="chips" role="group" aria-label="Filter by category">
+        <button class="chip" data-filter="all" aria-pressed="true">All<span class="count">{posts.length}</span></button>
+        {
+          usedCategories.map((c) => (
+            <button class="chip" data-filter={slugify(c)} aria-pressed="false">
+              {c}
+              <span class="count">{counts[c]}</span>
+            </button>
+          ))
+        }
+      </div>
+      <input class="search" type="search" placeholder="Search titles, tags…" aria-label="Search write-ups" />
+    </div>
+
+    {
+      posts.length > 0 ? (
+        <ul class="post-list" id="posts">
+          {posts.map((post) => (
+            <PostItem post={post} />
+          ))}
+        </ul>
+      ) : (
+        <p class="empty">No write-ups published yet.</p>
+      )
+    }
+    <p class="empty" id="no-results" hidden>Nothing matches that filter.</p>
+  </div>
+</Base>
+
+<script>
+  const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('.chip'));
+  const search = document.querySelector<HTMLInputElement>('.search');
+  const items = Array.from(document.querySelectorAll<HTMLLIElement>('.post-item'));
+  const none = document.getElementById('no-results');
+  let active = new URLSearchParams(location.search).get('category') || 'all';
+  if (!chips.some((c) => c.dataset.filter === active)) active = 'all';
+
+  function apply() {
+    const q = (search?.value || '').trim().toLowerCase();
+    let shown = 0;
+    for (const li of items) {
+      const okCat = active === 'all' || li.dataset.category === active;
+      const okText = !q || (li.dataset.search || '').includes(q);
+      li.hidden = !(okCat && okText);
+      if (!li.hidden) shown++;
+    }
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.filter === active)));
+    if (none) none.hidden = shown > 0 || items.length === 0;
+  }
+
+  chips.forEach((chip) =>
+    chip.addEventListener('click', () => {
+      active = chip.dataset.filter || 'all';
+      const url = new URL(location.href);
+      if (active === 'all') url.searchParams.delete('category');
+      else url.searchParams.set('category', active);
+      history.replaceState(null, '', url);
+      apply();
+    }),
+  );
+  search?.addEventListener('input', apply);
+  apply();
+</script>

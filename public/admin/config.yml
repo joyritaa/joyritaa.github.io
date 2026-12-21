@@ -1,0 +1,168 @@
+# Admin panel configuration (Sveltia CMS, Decap-compatible).
+# Every save in the admin panel becomes a commit in your GitHub repo,
+# which triggers the GitHub Action that rebuilds and redeploys the site.
+
+backend:
+  name: github
+  repo: joyritaa/joyritaa.github.io   # owner/repo
+  branch: main                        # change to "master" if that's your default branch
+  commit_messages:
+    create: "Create {{collection}} “{{slug}}”"
+    update: "Update {{collection}} “{{slug}}”"
+    delete: "Delete {{collection}} “{{slug}}”"
+    uploadMedia: "Upload “{{path}}”"
+    deleteMedia: "Delete “{{path}}”"
+
+site_url: https://joyritaa.github.io
+display_url: https://joyritaa.github.io
+
+media_folder: public/uploads
+public_folder: /uploads
+
+slug:
+  encoding: ascii
+  clean_accents: true
+
+collections:
+  # ---------------------------------------------------------------- Write-ups
+  - name: writeups
+    label: Write-ups
+    label_singular: Write-up
+    description: Breach analyses, investigations, threat intel, CTF write-ups and notes.
+    folder: src/content/writeups
+    create: true
+    extension: md
+    format: frontmatter
+    slug: "{{slug}}"
+    summary: "{{title}} · {{category}} · {{date}}"
+    sortable_fields: [date, title, category]
+    view_filters:
+      - { label: Drafts, field: draft, pattern: true }
+      - { label: Breach Analysis, field: category, pattern: Breach Analysis }
+      - { label: Investigations, field: category, pattern: Investigation }
+    preview_path: "writeups/{{slug}}/"
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: Published date, name: date, widget: datetime, format: "YYYY-MM-DD", time_format: false }
+      - { label: Last updated, name: updated, widget: datetime, format: "YYYY-MM-DD", time_format: false, required: false, hint: "Set this when you add new findings to an older post." }
+      - { label: Summary, name: summary, widget: text, hint: "One or two sentences shown in lists, search results and link previews." }
+      - label: Category
+        name: category
+        widget: select
+        options: [Breach Analysis, Investigation, Threat Intel, CTF & Labs, Research, Notes]
+        default: Breach Analysis
+      - { label: Tags, name: tags, widget: list, required: false, hint: "e.g. ransomware, phishing, CVE-2025-1234, healthcare" }
+      - label: Severity
+        name: severity
+        widget: select
+        required: false
+        options: [Informational, Low, Medium, High, Critical]
+      - label: TLP
+        name: tlp
+        widget: select
+        required: false
+        hint: "Traffic Light Protocol label. Only publish CLEAR content on a public site."
+        options: [CLEAR, GREEN, AMBER, RED]
+      - { label: Cover image, name: cover, widget: image, required: false }
+      - { label: Draft (hide from the live site), name: draft, widget: boolean, default: false }
+      - label: Body
+        name: body
+        widget: markdown
+        default: |
+          ## TL;DR
+
+          What happened, who was affected, and why it matters, in three or four sentences.
+
+          ## Timeline
+
+          | Date (UTC) | Event |
+          | --- | --- |
+          | YYYY-MM-DD | |
+
+          ## What happened
+
+          ## Attack chain
+
+          ## Indicators of compromise
+
+          | Type | Indicator | Notes |
+          | --- | --- | --- |
+          | | | |
+
+          ## MITRE ATT&CK mapping
+
+          | Tactic | Technique | ID |
+          | --- | --- | --- |
+          | | | |
+
+          ## Detection & mitigation
+
+          ## Lessons learned
+
+          ## References
+
+  # ---------------------------------------------------------------- Site pages
+  - name: site
+    label: Site
+    description: Your About page, homepage text and links.
+    files:
+      - name: about
+        label: About page
+        file: src/content/pages/about.md
+        fields:
+          - { label: Headline, name: headline, widget: string }
+          - { label: Role / title, name: role, widget: string, required: false }
+          - { label: Location, name: location, widget: string, required: false }
+          - { label: Photo, name: photo, widget: image, required: false }
+          - { label: Show "open to opportunities", name: available, widget: boolean, default: false }
+          - { label: Bio, name: body, widget: markdown }
+          - label: What I do
+            name: services
+            widget: list
+            required: false
+            summary: "{{fields.title}}"
+            fields:
+              - { label: Title, name: title, widget: string }
+              - { label: Description, name: description, widget: text }
+          - { label: Skills & tools, name: skills, widget: list, required: false }
+          - label: Certifications
+            name: certifications
+            widget: list
+            required: false
+            summary: "{{fields.name}}"
+            fields:
+              - { label: Name, name: name, widget: string }
+              - { label: Issuer, name: issuer, widget: string, required: false }
+              - { label: Year, name: year, widget: string, required: false }
+          - label: Experience
+            name: experience
+            widget: list
+            required: false
+            summary: "{{fields.role}} · {{fields.org}}"
+            fields:
+              - { label: Role, name: role, widget: string }
+              - { label: Organisation, name: org, widget: string }
+              - { label: Period, name: period, widget: string, required: false, hint: "e.g. 2024 – present" }
+              - { label: Description, name: description, widget: text, required: false }
+
+      - name: settings
+        label: Site settings & homepage
+        file: src/data/settings.json
+        fields:
+          - { label: Site name / handle, name: title, widget: string }
+          - { label: Tagline, name: tagline, widget: string }
+          - { label: Site description (for search engines), name: description, widget: text }
+          - { label: Homepage headline, name: heroTitle, widget: string }
+          - { label: Homepage intro, name: heroText, widget: text }
+          - { label: Contact email, name: email, widget: string, required: false, hint: "Leave empty to hide. It will be public." }
+          - label: Social links
+            name: socials
+            widget: object
+            fields:
+              - { label: GitHub, name: github, widget: string, required: false }
+              - { label: LinkedIn, name: linkedin, widget: string, required: false }
+              - { label: X / Twitter, name: x, widget: string, required: false }
+              - { label: Mastodon, name: mastodon, widget: string, required: false }
+              - { label: TryHackMe, name: tryhackme, widget: string, required: false }
+              - { label: Hack The Box, name: hackthebox, widget: string, required: false }
+              - { label: PGP key URL, name: pgp, widget: string, required: false }

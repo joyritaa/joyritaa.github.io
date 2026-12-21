@@ -1,0 +1,20 @@
+---
+import type { Writeup } from '../lib/utils';
+import { formatDate, readingTime, slugify } from '../lib/utils';
+
+interface Props {
+  post: Writeup;
+  showReading?: boolean;
+}
+const { post, showReading = false } = Astro.props;
+const { category, date, updated, severity, tlp } = post.data;
+---
+
+<div class="meta">
+  <a class="badge" href={`/writeups/?category=${slugify(category)}`} style="text-decoration:none">{category}</a>
+  {severity && <span class={`badge sev sev-${severity.toLowerCase()}`} title="Severity">{severity}</span>}
+  {tlp && <span class={`badge tlp tlp-${tlp.toLowerCase()}`} title="Traffic Light Protocol">TLP:{tlp}</span>}
+  <time datetime={date.toISOString()}>{formatDate(date)}</time>
+  {updated && <span class="dot">· updated {formatDate(updated)}</span>}
+  {showReading && <span class="dot">· {readingTime(post.body)}</span>}
+</div>

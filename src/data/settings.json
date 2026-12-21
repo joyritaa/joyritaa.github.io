@@ -1,0 +1,17 @@
+{
+  "title": "4liceinwiredland",
+  "tagline": "Breach analysis, investigations and notes from down the rabbit hole.",
+  "description": "Cybersecurity write-ups: breach breakdowns, investigations, threat intel and lab notes.",
+  "heroTitle": "Following the packets down the rabbit hole.",
+  "heroText": "I write about security incidents as they happen, document my own investigations, and share what I learn along the way.",
+  "email": "",
+  "socials": {
+    "github": "https://github.com/joyritaa",
+    "linkedin": "",
+    "x": "",
+    "mastodon": "",
+    "tryhackme": "",
+    "hackthebox": "",
+    "pgp": ""
+  }
+}

@@ -1,0 +1,88 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PostMeta from '../../components/PostMeta.astro';
+import { getWriteups, slugify, type Writeup } from '../../lib/utils';
+
+export async function getStaticPaths() {
+  const posts = await getWriteups();
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    props: { post, newer: posts[i - 1], older: posts[i + 1] },
+  }));
+}
+
+interface Props {
+  post: Writeup;
+  newer?: Writeup;
+  older?: Writeup;
+}
+
+const { post, newer, older } = Astro.props;
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth === 2);
+const { title, summary, cover, tags } = post.data;
+---
+
+<Base title={title} description={summary} image={cover} type="article">
+  <div class="container article-wrap">
+    <article>
+      <header class="article-head">
+        <PostMeta post={post} showReading />
+        <h1>{title}</h1>
+        <p class="summary">{summary}</p>
+        {
+          tags.length > 0 && (
+            <ul class="tags">
+              {tags.map((t) => (
+                <li>
+                  <a class="tag" href={`/tags/${slugify(t)}/`}>#{t}</a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </header>
+
+      {cover && <img class="cover" src={cover} alt="" />}
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      <nav class="post-nav" aria-label="More write-ups">
+        {
+          older && (
+            <a href={`/writeups/${older.id}/`}>
+              <span>← Older</span>
+              {older.data.title}
+            </a>
+          )
+        }
+        {
+          newer && (
+            <a class="next" href={`/writeups/${newer.id}/`}>
+              <span>Newer →</span>
+              {newer.data.title}
+            </a>
+          )
+        }
+      </nav>
+    </article>
+
+    {
+      toc.length >= 3 && (
+        <aside class="toc" aria-label="On this page">
+          <p>On this page</p>
+          <ol>
+            {toc.map((h) => (
+              <li>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      )
+    }
+  </div>
+</Base>
