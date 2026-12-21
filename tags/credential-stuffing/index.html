@@ -1,0 +1,171 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://api.github.com; frame-src https://tryhackme.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"><script>
+      // Set the theme before the page paints, so there's no flash.
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.classList.add('js');
+      })();
+    </script><script>
+          // Play the boot-up intro once per tab
+          try { if (!sessionStorage.getItem('intro-seen')) document.documentElement.classList.add('intro'); } catch (e) {}
+        </script><title>#credential-stuffing · 4liceinwiredland</title><meta name="description" content="Write-ups tagged credential-stuffing."><meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)"><link rel="canonical" href="https://joyritaa.github.io/tags/credential-stuffing/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" type="application/rss+xml" title="4liceinwiredland" href="/rss.xml"><meta property="og:type" content="website"><meta property="og:title" content="#credential-stuffing · 4liceinwiredland"><meta property="og:description" content="Write-ups tagged credential-stuffing."><meta property="og:url" content="https://joyritaa.github.io/tags/credential-stuffing/"><meta property="og:image" content="https://joyritaa.github.io/og.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="sitemap" href="/sitemap.xml"><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="stylesheet" href="/_astro/about.D2YHnK9x.css"></head> <body> <div class="intro-overlay" id="intro"> <canvas class="intro-rain" aria-hidden="true"></canvas> <div class="intro-term" role="status" aria-label="Loading the site"> <div class="intro-bar" aria-hidden="true"> <span></span><span></span><span></span> <em>4liceinwiredland@wiredland: ~</em> </div> <pre class="intro-out" aria-hidden="true"></pre> </div> <button type="button" class="intro-skip">Skip intro ›</button> </div> <script>(function(){const handle = "4liceinwiredland";
+
+  (function () {
+    var root = document.documentElement;
+    var el = document.getElementById('intro');
+    if (!el) return;
+    if (!root.classList.contains('intro')) { el.remove(); return; }
+    el.classList.add('is-on');
+
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var done = false;
+    var timers = [];
+    var raf = 0;
+    var later = function (fn, ms) { timers.push(setTimeout(fn, ms)); };
+
+    // ---------- Number rain (columns stream both up and down) ----------
+    var canvas = el.querySelector('canvas');
+    var ctx = canvas.getContext('2d');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var fs = 16, W = 0, H = 0, cols = [];
+    var glyphs = '0123456789ABCDEF0101';
+    var colors = ['#ff69b4', '#a283ff', '#5b95ff', '#ff5c66', '#a283ff'];
+
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#07080b'; ctx.fillRect(0, 0, W, H);
+      cols = [];
+      var n = Math.ceil(W / fs);
+      for (var i = 0; i < n; i++) {
+        cols.push({
+          y: Math.random() * H,
+          v: (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 1.6),
+          c: colors[i % colors.length],
+        });
+      }
+    }
+
+    function frame() {
+      ctx.fillStyle = 'rgba(7, 8, 11, 0.14)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.font = '600 ' + fs + 'px ui-monospace, Menlo, Consolas, monospace';
+      for (var i = 0; i < cols.length; i++) {
+        var col = cols[i];
+        ctx.globalAlpha = 0.35 + Math.random() * 0.5;
+        ctx.fillStyle = Math.random() < 0.02 ? '#ffffff' : col.c;
+        ctx.fillText(glyphs[(Math.random() * glyphs.length) | 0], i * fs, col.y);
+        col.y += col.v * fs * 0.5;
+        if (col.y > H + fs) col.y = -fs;
+        if (col.y < -fs) col.y = H + fs;
+      }
+      ctx.globalAlpha = 1;
+      raf = requestAnimationFrame(frame);
+    }
+
+    resize();
+    if (reduce) {
+      for (var k = 0; k < 40; k++) { cancelAnimationFrame(raf); frame(); }
+      cancelAnimationFrame(raf);
+    } else {
+      frame();
+    }
+    window.addEventListener('resize', resize);
+
+    // ---------- Terminal ----------
+    var out = el.querySelector('.intro-out');
+    var d = new Date();
+    var stamp = d.toLocaleString('en', { month: 'short' }) + ' ' + String(d.getDate()).padStart(2, ' ');
+    var user = '<span class="i-user">' + handle + '<span class="i-host">@wiredland</span></span>';
+    var prompt = function (path) { return user + ':<span class="i-path">' + path + '</span>$ '; };
+    var row = function (perm, owner, size, name, cls) {
+      return '<span class="i-dim">' + perm + '  </span><span class="i-dim i-meta">' + owner + '  ' + size.padStart(4, ' ') + ' ' + stamp + ' </span><span class="' + cls + '">' + name + '</span>';
+    };
+
+    var steps = [
+      { path: '~', cmd: 'cd joyritaa' },
+      {
+        path: '~/joyritaa',
+        cmd: 'ls -la',
+        out: [
+          '<span class="i-dim">total 42</span>',
+          row('drwxr-xr-x', '4lice wiredland', '4096', '.', 'i-dir'),
+          row('drwxr-xr-x', 'root  root     ', '4096', '..', 'i-dir'),
+          row('drwxr-xr-x', '4lice wiredland', '4096', 'red-team/', 'i-red'),
+          row('drwxr-xr-x', '4lice wiredland', '4096', 'blue-team/', 'i-blue'),
+          row('drwxr-xr-x', '4lice wiredland', '4096', 'purple-team/', 'i-purple'),
+          row('-rw-r--r--', '4lice wiredland', '1337', 'joyritaa.github.io', 'i-file'),
+        ],
+      },
+      {
+        path: '~/joyritaa',
+        cmd: 'cat joyritaa.github.io',
+        out: [
+          '<span class="i-red">[+]</span> loading red team ........... <span class="i-ok">OK</span>',
+          '<span class="i-blue">[+]</span> loading blue team .......... <span class="i-ok">OK</span>',
+          '<span class="i-purple">[+]</span> loading purple team ........ <span class="i-ok">OK</span>',
+          '<span class="i-ok">[✓] access granted. welcome down the rabbit hole 🐇</span>',
+        ],
+      },
+    ];
+
+    var html = '';
+    var caret = '<span class="i-caret"></span>';
+    var paint = function (extra) { out.innerHTML = html + (extra || '') + caret; };
+
+    function finish() {
+      if (done) return;
+      done = true;
+      timers.forEach(clearTimeout);
+      try { sessionStorage.setItem('intro-seen', '1'); } catch (e) {}
+      el.classList.add('intro-leave');
+      root.classList.remove('intro');
+      window.dispatchEvent(new Event('intro:done'));
+      setTimeout(function () {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('resize', resize);
+        el.remove();
+      }, 700);
+    }
+
+    if (reduce) {
+      steps.forEach(function (s) {
+        html += prompt(s.path) + s.cmd + '\n';
+        (s.out || []).forEach(function (l) { html += l + '\n'; });
+      });
+      paint();
+      later(finish, 1400);
+    } else {
+      var t = 350;
+      steps.forEach(function (s) {
+        var base;
+        later(function () { base = prompt(s.path); paint(base); }, t);
+        t += 220;
+        for (var i = 1; i <= s.cmd.length; i++) {
+          (function (n) {
+            later(function () { paint(prompt(s.path) + s.cmd.slice(0, n)); }, t);
+          })(i);
+          t += 42 + Math.random() * 40;
+        }
+        t += 160;
+        later(function () { html += prompt(s.path) + s.cmd + '\n'; paint(); }, t);
+        (s.out || []).forEach(function (l) {
+          t += 55;
+          later(function () { html += l + '\n'; paint(); }, t);
+        });
+        t += 280;
+      });
+      later(finish, t + 650);
+    }
+
+    // Skip: button, any key, or a click anywhere. Safety net in case anything stalls.
+    el.querySelector('.intro-skip').addEventListener('click', finish);
+    el.addEventListener('click', finish);
+    window.addEventListener('keydown', function () { finish(); }, { once: true });
+    setTimeout(finish, 12000);
+  })();
+})();</script> <a class="skip-link" href="#main">Skip to content</a> <header class="site-header"> <div class="container"> <a class="brand" href="/" aria-label="4liceinwiredland — home"> <span class="avatar"> <img src="/uploads/Screenshot 2026-12-21 172727.jpg" alt="Profile picture of 4liceinwiredland" loading="eager" decoding="async"> </span> <span class="brand-text">4liceinwiredland</span> </a> <div class="header-right"> <nav class="nav" aria-label="Main"> <a class="nav-home" href="/">Home</a> <a href="/writeups/" aria-current="page">Write-ups</a> <a href="/about/">About</a> <a href="/resume/">Résumé</a> </nav> <button class="icon-btn search-open" type="button" aria-label="Search the site (Ctrl+K)" title="Search (Ctrl+K)"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">     <circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path>       </svg> <kbd class="search-kbd" aria-hidden="true">Ctrl K</kbd> </button> <dialog class="search-dialog" aria-label="Search"> <div class="sd-box"> <div class="sd-input"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">     <circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path>       </svg> <input type="search" placeholder="Search write-ups, tools, ATT&CK IDs, tags…" autocomplete="off" spellcheck="false" aria-label="Search"> <kbd>Esc</kbd> </div> <ul class="sd-results" role="listbox"></ul> <p class="sd-hint"><kbd>↑</kbd><kbd>↓</kbd> to move · <kbd>Enter</kbd> to open · <kbd>Esc</kbd> to close</p> </div> </dialog> <script type="module">const s=document.querySelector(".search-dialog"),i=s?.querySelector("input"),f=s?.querySelector(".sd-results"),y=document.querySelector(".search-kbd");y&&/Mac|iPhone|iPad/.test(navigator.platform)&&(y.textContent="⌘K");let a=null,o=[],n=0;const l=e=>e.replace(/[&<>"']/g,r=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[r]);async function g(){if(a)return a;try{a=await(await fetch("/search.json")).json()}catch{a=[]}return a}function w(e,r){const t=e.t.toLowerCase(),c=e.s.toLowerCase(),k=`${e.k} ${e.x}`.toLowerCase();let m=0;for(const u of r){const h=(t.includes(u)?6:0)+(k.includes(u)?3:0)+(c.includes(u)?1:0);if(!h)return 0;m+=h+(t.startsWith(u)?2:0)}return m}function d(){if(!f||!a)return;const e=(i?.value||"").trim().toLowerCase(),r=e.split(/\s+/).filter(Boolean);o=r.length?a.map(t=>[t,w(t,r)]).filter(([,t])=>t>0).sort((t,c)=>c[1]-t[1]).map(([t])=>t).slice(0,8):a.slice(0,6),n=Math.min(n,Math.max(0,o.length-1)),f.innerHTML=o.length?o.map((t,c)=>`<li role="option" aria-selected="${c===n}" class="t-${l(t.tr)}"><a href="${l(t.u)}"><span class="sd-kicker">${l(t.k)}</span><strong>${l(t.t)}</strong><span class="sd-sum">${l(t.s)}</span></a></li>`).join(""):`<li class="sd-empty">No matches for “${l(e)}”.</li>`,f.querySelector('[aria-selected="true"]')?.scrollIntoView({block:"nearest"})}async function p(){!s||s.open||(s.showModal(),i.value="",n=0,await g(),d(),i.focus())}document.querySelector(".search-open")?.addEventListener("click",p);window.addEventListener("keydown",e=>{const r=e.target instanceof HTMLElement&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));((e.key==="k"||e.key==="K")&&(e.ctrlKey||e.metaKey)||e.key==="/"&&!r&&!s?.open)&&(e.preventDefault(),p())});i?.addEventListener("input",()=>{n=0,d()});i?.addEventListener("keydown",e=>{e.key==="ArrowDown"?(e.preventDefault(),n=Math.min(n+1,o.length-1),d()):e.key==="ArrowUp"?(e.preventDefault(),n=Math.max(n-1,0),d()):e.key==="Enter"&&o[n]&&(e.preventDefault(),location.href=o[n].u)});s?.addEventListener("click",e=>{e.target===s&&s.close()});</script> <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark mode" title="Light / dark mode"> <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">         <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>   </svg> <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">        <circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>    </svg> </button> </div> </div> </header> <main id="main">  <div class="backdrop"> <div class="container"> <header class="page-head"> <p class="eyebrow"><span class="gradient-text">Tag</span></p> <h1>#credential-stuffing</h1> <p>1 write-up · <a href="/writeups/">see all write-ups</a></p> </header> </div> </div> <div class="container"> <ul class="post-list" style="margin-top:32px"> <li class="post-card t-notes" data-track="notes" data-category="breach-analysis" data-search="template: how i structure a breach analysis a sample post showing the layout i use for breaking down a public breach. every company, indicator and date here is fictional. replace this post with your first real write-up. breach analysis template credential-stuffing incident-response t1110.004 t1090.003 t1078" data-reveal> <div> <div class="meta"> <a class="badge badge-dot t-notes" href="/writeups/?track=notes" title="Field Notes">Field Notes</a> <a class="badge badge-outline" href="/writeups/?track=notes&#38;category=breach-analysis">Breach Analysis</a> <span class="badge sev-high" title="Severity">High</span> <span class="badge tlp tlp-clear" title="Traffic Light Protocol">TLP:CLEAR</span> <time datetime="2026-12-21T00:00:00.000Z">21 Dec 2026</time>   </div> <h3><a href="/writeups/template-breach-analysis/">Template: How I structure a breach analysis</a></h3> <p>A sample post showing the layout I use for breaking down a public breach. Every company, indicator and date here is fictional. Replace this post with your first real write-up.</p> <ul class="tags"> <li> <a class="tag" href="/tags/template/">#template</a> </li><li> <a class="tag" href="/tags/credential-stuffing/">#credential-stuffing</a> </li><li> <a class="tag" href="/tags/incident-response/">#incident-response</a> </li> </ul> </div> </li> </ul> </div>  </main> <footer class="site-footer"> <div class="container"> <span class="footer-brand"><span class="avatar"> <img src="/uploads/Screenshot 2026-12-21 172727.jpg" alt="Profile picture of 4liceinwiredland" loading="lazy" decoding="async"> </span> © 2026 4liceinwiredland</span> <ul class="socials"> <li><a href="https://github.com/joyritaa" rel="me noopener" target="_blank">GitHub</a></li><li><a href="https://www.linkedin.com/in/joyrita-mithamo-3475332a1" rel="me noopener" target="_blank">LinkedIn</a></li><li><a href="https://tryhackme.com/p/AliceinWiredLand" rel="me noopener" target="_blank">TryHackMe</a></li>  <li><a href="/rss.xml">RSS</a></li> <li><a href="/security/">Security</a></li> </ul> </div> </footer> <script type="module">const r=document.documentElement;document.querySelector(".theme-toggle")?.addEventListener("click",()=>{const e=r.getAttribute("data-theme")==="dark"?"light":"dark";r.setAttribute("data-theme",e);try{localStorage.setItem("theme",e)}catch{}});window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",e=>{let t=null;try{t=localStorage.getItem("theme")}catch{}t||r.setAttribute("data-theme",e.matches?"dark":"light")});const c=document.querySelector(".site-header"),a=()=>c?.classList.toggle("scrolled",window.scrollY>8);a();window.addEventListener("scroll",a,{passive:!0});const n=()=>{const e=document.querySelectorAll("[data-reveal]");if("IntersectionObserver"in window){const t=new IntersectionObserver(o=>o.forEach(s=>{s.isIntersecting&&(s.target.classList.add("in"),t.unobserve(s.target))}),{rootMargin:"0px 0px -8% 0px"});e.forEach(o=>t.observe(o))}else e.forEach(t=>t.classList.add("in"))};r.classList.contains("intro")?window.addEventListener("intro:done",n,{once:!0}):n();</script> </body> </html>

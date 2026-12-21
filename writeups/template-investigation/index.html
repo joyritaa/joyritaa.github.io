@@ -1,0 +1,224 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://api.github.com; frame-src https://tryhackme.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"><script>
+      // Set the theme before the page paints, so there's no flash.
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.classList.add('js');
+      })();
+    </script><script>
+          // Play the boot-up intro once per tab
+          try { if (!sessionStorage.getItem('intro-seen')) document.documentElement.classList.add('intro'); } catch (e) {}
+        </script><title>Template: Investigating a suspicious PowerShell alert · 4liceinwiredland</title><meta name="description" content="A sample investigation write-up from a home lab, showing how to document scope, evidence, analysis and findings. Everything here is fictional."><meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0a0b0f" media="(prefers-color-scheme: dark)"><link rel="canonical" href="https://joyritaa.github.io/writeups/template-investigation/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" type="application/rss+xml" title="4liceinwiredland" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:title" content="Template: Investigating a suspicious PowerShell alert · 4liceinwiredland"><meta property="og:description" content="A sample investigation write-up from a home lab, showing how to document scope, evidence, analysis and findings. Everything here is fictional."><meta property="og:url" content="https://joyritaa.github.io/writeups/template-investigation/"><meta property="og:image" content="https://joyritaa.github.io/og.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="sitemap" href="/sitemap.xml"><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="stylesheet" href="/_astro/about.D2YHnK9x.css"></head> <body> <div class="intro-overlay" id="intro"> <canvas class="intro-rain" aria-hidden="true"></canvas> <div class="intro-term" role="status" aria-label="Loading the site"> <div class="intro-bar" aria-hidden="true"> <span></span><span></span><span></span> <em>4liceinwiredland@wiredland: ~</em> </div> <pre class="intro-out" aria-hidden="true"></pre> </div> <button type="button" class="intro-skip">Skip intro ›</button> </div> <script>(function(){const handle = "4liceinwiredland";
+
+  (function () {
+    var root = document.documentElement;
+    var el = document.getElementById('intro');
+    if (!el) return;
+    if (!root.classList.contains('intro')) { el.remove(); return; }
+    el.classList.add('is-on');
+
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var done = false;
+    var timers = [];
+    var raf = 0;
+    var later = function (fn, ms) { timers.push(setTimeout(fn, ms)); };
+
+    // ---------- Number rain (columns stream both up and down) ----------
+    var canvas = el.querySelector('canvas');
+    var ctx = canvas.getContext('2d');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var fs = 16, W = 0, H = 0, cols = [];
+    var glyphs = '0123456789ABCDEF0101';
+    var colors = ['#ff69b4', '#a283ff', '#5b95ff', '#ff5c66', '#a283ff'];
+
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#07080b'; ctx.fillRect(0, 0, W, H);
+      cols = [];
+      var n = Math.ceil(W / fs);
+      for (var i = 0; i < n; i++) {
+        cols.push({
+          y: Math.random() * H,
+          v: (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 1.6),
+          c: colors[i % colors.length],
+        });
+      }
+    }
+
+    function frame() {
+      ctx.fillStyle = 'rgba(7, 8, 11, 0.14)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.font = '600 ' + fs + 'px ui-monospace, Menlo, Consolas, monospace';
+      for (var i = 0; i < cols.length; i++) {
+        var col = cols[i];
+        ctx.globalAlpha = 0.35 + Math.random() * 0.5;
+        ctx.fillStyle = Math.random() < 0.02 ? '#ffffff' : col.c;
+        ctx.fillText(glyphs[(Math.random() * glyphs.length) | 0], i * fs, col.y);
+        col.y += col.v * fs * 0.5;
+        if (col.y > H + fs) col.y = -fs;
+        if (col.y < -fs) col.y = H + fs;
+      }
+      ctx.globalAlpha = 1;
+      raf = requestAnimationFrame(frame);
+    }
+
+    resize();
+    if (reduce) {
+      for (var k = 0; k < 40; k++) { cancelAnimationFrame(raf); frame(); }
+      cancelAnimationFrame(raf);
+    } else {
+      frame();
+    }
+    window.addEventListener('resize', resize);
+
+    // ---------- Terminal ----------
+    var out = el.querySelector('.intro-out');
+    var d = new Date();
+    var stamp = d.toLocaleString('en', { month: 'short' }) + ' ' + String(d.getDate()).padStart(2, ' ');
+    var user = '<span class="i-user">' + handle + '<span class="i-host">@wiredland</span></span>';
+    var prompt = function (path) { return user + ':<span class="i-path">' + path + '</span>$ '; };
+    var row = function (perm, owner, size, name, cls) {
+      return '<span class="i-dim">' + perm + '  </span><span class="i-dim i-meta">' + owner + '  ' + size.padStart(4, ' ') + ' ' + stamp + ' </span><span class="' + cls + '">' + name + '</span>';
+    };
+
+    var steps = [
+      { path: '~', cmd: 'cd joyritaa' },
+      {
+        path: '~/joyritaa',
+        cmd: 'ls -la',
+        out: [
+          '<span class="i-dim">total 42</span>',
+          row('drwxr-xr-x', '4lice wiredland', '4096', '.', 'i-dir'),
+          row('drwxr-xr-x', 'root  root     ', '4096', '..', 'i-dir'),
+          row('drwxr-xr-x', '4lice wiredland', '4096', 'red-team/', 'i-red'),
+          row('drwxr-xr-x', '4lice wiredland', '4096', 'blue-team/', 'i-blue'),
+          row('drwxr-xr-x', '4lice wiredland', '4096', 'purple-team/', 'i-purple'),
+          row('-rw-r--r--', '4lice wiredland', '1337', 'joyritaa.github.io', 'i-file'),
+        ],
+      },
+      {
+        path: '~/joyritaa',
+        cmd: 'cat joyritaa.github.io',
+        out: [
+          '<span class="i-red">[+]</span> loading red team ........... <span class="i-ok">OK</span>',
+          '<span class="i-blue">[+]</span> loading blue team .......... <span class="i-ok">OK</span>',
+          '<span class="i-purple">[+]</span> loading purple team ........ <span class="i-ok">OK</span>',
+          '<span class="i-ok">[✓] access granted. welcome down the rabbit hole 🐇</span>',
+        ],
+      },
+    ];
+
+    var html = '';
+    var caret = '<span class="i-caret"></span>';
+    var paint = function (extra) { out.innerHTML = html + (extra || '') + caret; };
+
+    function finish() {
+      if (done) return;
+      done = true;
+      timers.forEach(clearTimeout);
+      try { sessionStorage.setItem('intro-seen', '1'); } catch (e) {}
+      el.classList.add('intro-leave');
+      root.classList.remove('intro');
+      window.dispatchEvent(new Event('intro:done'));
+      setTimeout(function () {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('resize', resize);
+        el.remove();
+      }, 700);
+    }
+
+    if (reduce) {
+      steps.forEach(function (s) {
+        html += prompt(s.path) + s.cmd + '\n';
+        (s.out || []).forEach(function (l) { html += l + '\n'; });
+      });
+      paint();
+      later(finish, 1400);
+    } else {
+      var t = 350;
+      steps.forEach(function (s) {
+        var base;
+        later(function () { base = prompt(s.path); paint(base); }, t);
+        t += 220;
+        for (var i = 1; i <= s.cmd.length; i++) {
+          (function (n) {
+            later(function () { paint(prompt(s.path) + s.cmd.slice(0, n)); }, t);
+          })(i);
+          t += 42 + Math.random() * 40;
+        }
+        t += 160;
+        later(function () { html += prompt(s.path) + s.cmd + '\n'; paint(); }, t);
+        (s.out || []).forEach(function (l) {
+          t += 55;
+          later(function () { html += l + '\n'; paint(); }, t);
+        });
+        t += 280;
+      });
+      later(finish, t + 650);
+    }
+
+    // Skip: button, any key, or a click anywhere. Safety net in case anything stalls.
+    el.querySelector('.intro-skip').addEventListener('click', finish);
+    el.addEventListener('click', finish);
+    window.addEventListener('keydown', function () { finish(); }, { once: true });
+    setTimeout(finish, 12000);
+  })();
+})();</script> <a class="skip-link" href="#main">Skip to content</a> <header class="site-header"> <div class="container"> <a class="brand" href="/" aria-label="4liceinwiredland — home"> <span class="avatar"> <img src="/uploads/Screenshot 2026-12-21 172727.jpg" alt="Profile picture of 4liceinwiredland" loading="eager" decoding="async"> </span> <span class="brand-text">4liceinwiredland</span> </a> <div class="header-right"> <nav class="nav" aria-label="Main"> <a class="nav-home" href="/">Home</a> <a href="/writeups/" aria-current="page">Write-ups</a> <a href="/about/">About</a> <a href="/resume/">Résumé</a> </nav> <button class="icon-btn search-open" type="button" aria-label="Search the site (Ctrl+K)" title="Search (Ctrl+K)"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">     <circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path>       </svg> <kbd class="search-kbd" aria-hidden="true">Ctrl K</kbd> </button> <dialog class="search-dialog" aria-label="Search"> <div class="sd-box"> <div class="sd-input"> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">     <circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path>       </svg> <input type="search" placeholder="Search write-ups, tools, ATT&CK IDs, tags…" autocomplete="off" spellcheck="false" aria-label="Search"> <kbd>Esc</kbd> </div> <ul class="sd-results" role="listbox"></ul> <p class="sd-hint"><kbd>↑</kbd><kbd>↓</kbd> to move · <kbd>Enter</kbd> to open · <kbd>Esc</kbd> to close</p> </div> </dialog> <script type="module">const s=document.querySelector(".search-dialog"),i=s?.querySelector("input"),f=s?.querySelector(".sd-results"),y=document.querySelector(".search-kbd");y&&/Mac|iPhone|iPad/.test(navigator.platform)&&(y.textContent="⌘K");let a=null,o=[],n=0;const l=e=>e.replace(/[&<>"']/g,r=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[r]);async function g(){if(a)return a;try{a=await(await fetch("/search.json")).json()}catch{a=[]}return a}function w(e,r){const t=e.t.toLowerCase(),c=e.s.toLowerCase(),k=`${e.k} ${e.x}`.toLowerCase();let m=0;for(const u of r){const h=(t.includes(u)?6:0)+(k.includes(u)?3:0)+(c.includes(u)?1:0);if(!h)return 0;m+=h+(t.startsWith(u)?2:0)}return m}function d(){if(!f||!a)return;const e=(i?.value||"").trim().toLowerCase(),r=e.split(/\s+/).filter(Boolean);o=r.length?a.map(t=>[t,w(t,r)]).filter(([,t])=>t>0).sort((t,c)=>c[1]-t[1]).map(([t])=>t).slice(0,8):a.slice(0,6),n=Math.min(n,Math.max(0,o.length-1)),f.innerHTML=o.length?o.map((t,c)=>`<li role="option" aria-selected="${c===n}" class="t-${l(t.tr)}"><a href="${l(t.u)}"><span class="sd-kicker">${l(t.k)}</span><strong>${l(t.t)}</strong><span class="sd-sum">${l(t.s)}</span></a></li>`).join(""):`<li class="sd-empty">No matches for “${l(e)}”.</li>`,f.querySelector('[aria-selected="true"]')?.scrollIntoView({block:"nearest"})}async function p(){!s||s.open||(s.showModal(),i.value="",n=0,await g(),d(),i.focus())}document.querySelector(".search-open")?.addEventListener("click",p);window.addEventListener("keydown",e=>{const r=e.target instanceof HTMLElement&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));((e.key==="k"||e.key==="K")&&(e.ctrlKey||e.metaKey)||e.key==="/"&&!r&&!s?.open)&&(e.preventDefault(),p())});i?.addEventListener("input",()=>{n=0,d()});i?.addEventListener("keydown",e=>{e.key==="ArrowDown"?(e.preventDefault(),n=Math.min(n+1,o.length-1),d()):e.key==="ArrowUp"?(e.preventDefault(),n=Math.max(n-1,0),d()):e.key==="Enter"&&o[n]&&(e.preventDefault(),location.href=o[n].u)});s?.addEventListener("click",e=>{e.target===s&&s.close()});</script> <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark mode" title="Light / dark mode"> <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">         <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>   </svg> <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">        <circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>    </svg> </button> </div> </div> </header> <main id="main">  <div class="read-progress" aria-hidden="true"></div> <div class="container article-wrap t-blue"> <article> <header class="article-head"> <a class="back-link" href="/writeups/?track=blue">← Blue Team write-ups</a> <div class="meta"> <a class="badge badge-dot t-blue" href="/writeups/?track=blue" title="Blue Team">Blue Team</a> <a class="badge badge-outline" href="/writeups/?track=blue&#38;category=incident-response-and-hunting">Incident Response &amp; Hunting</a> <span class="badge sev-medium" title="Severity">Medium</span> <span class="badge tlp tlp-clear" title="Traffic Light Protocol">TLP:CLEAR</span> <time datetime="2026-12-20T00:00:00.000Z">20 Dec 2026</time>  <span class="dot">· 1 min read</span> </div> <h1>Template: Investigating a suspicious PowerShell alert</h1> <p class="summary">A sample investigation write-up from a home lab, showing how to document scope, evidence, analysis and findings. Everything here is fictional.</p> <dl class="facts">     <div class="fact"> <dt>MITRE ATT&amp;CK</dt> <dd> <a class="attack-chip" href="https://attack.mitre.org/techniques/T1566/001/" target="_blank" rel="noopener">T1566.001</a><a class="attack-chip" href="https://attack.mitre.org/techniques/T1204/002/" target="_blank" rel="noopener">T1204.002</a><a class="attack-chip" href="https://attack.mitre.org/techniques/T1059/001/" target="_blank" rel="noopener">T1059.001</a> </dd> </div> <div class="fact"><dt>Tools</dt><dd>Sysmon, CyberChef, Elastic</dd></div>  </dl> <ul class="tags"> <li><a class="tag" href="/tags/template/">#template</a></li><li><a class="tag" href="/tags/dfir/">#dfir</a></li><li><a class="tag" href="/tags/powershell/">#powershell</a></li><li><a class="tag" href="/tags/home-lab/">#home-lab</a></li> </ul> </header>  <div class="prose article-body"> <blockquote>
+<p><strong>This is a sample post.</strong> It shows one way to document an investigation. Replace it with your own.</p>
+</blockquote>
+<h2 id="scope">Scope</h2>
+<ul>
+<li><strong>Trigger:</strong> EDR alert for an encoded PowerShell command on <code>WS-LAB-07</code> (a lab machine).</li>
+<li><strong>Question:</strong> Was this malicious, and if so, what did it do?</li>
+<li><strong>Data sources:</strong> Sysmon logs, PowerShell script-block logs (Event ID 4104), and proxy logs.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<p>The process-creation event (Sysmon Event ID 1):</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto; white-space: pre-wrap; word-wrap: break-word;" tabindex="0" data-language="text"><code><span class="line"><span>ParentImage: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE</span></span>
+<span class="line"><span>Image:       C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe</span></span>
+<span class="line"><span>CommandLine: powershell -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBi...</span></span></code></pre>
+<p>A Word document spawning PowerShell with <code>-enc</code> is a strong signal on its own.</p>
+<h2 id="analysis">Analysis</h2>
+<p>Decoding the payload:</p>
+<pre class="astro-code astro-code-themes github-light github-dark" style="background-color:#fff;--shiki-dark-bg:#24292e;color:#24292e;--shiki-dark:#e1e4e8; overflow-x: auto; white-space: pre-wrap; word-wrap: break-word;" tabindex="0" data-language="powershell"><code><span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">$enc </span><span style="color:#D73A49;--shiki-dark:#F97583">=</span><span style="color:#032F62;--shiki-dark:#9ECBFF"> 'SQBFAFgAIAAoAE4AZQB3AC0ATwBi...'</span></span>
+<span class="line"><span style="color:#24292E;--shiki-dark:#E1E4E8">[</span><span style="color:#D73A49;--shiki-dark:#F97583">Text.Encoding</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]::Unicode.GetString([</span><span style="color:#D73A49;--shiki-dark:#F97583">Convert</span><span style="color:#24292E;--shiki-dark:#E1E4E8">]::FromBase64String($enc))</span></span></code></pre>
+<p>Walk through what you found, step by step, including the dead ends. Readers learn as much from those as from the answer.</p>
+<h2 id="findings">Findings</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Finding</th>
+<th>Confidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Macro-enabled document launched an encoded download cradle</td>
+<td>High</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Second stage fetched from <code>198.51.100.23</code> (documentation range)</td>
+<td>High</td>
+</tr>
+<tr>
+<td>3</td>
+<td>No evidence of lateral movement</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h2 id="recommendations">Recommendations</h2>
+<ul>
+<li>Block Office applications from creating child processes (Attack Surface Reduction rule).</li>
+<li>Turn on PowerShell script-block logging everywhere.</li>
+</ul>
+<h2 id="what-i-learned">What I learned</h2>
+<p>A short reflection: what would you do differently next time?</p> </div> <nav class="post-nav" aria-label="More write-ups"> <a href="/writeups/template-ctf-machine/"><span>← Older</span>Template: Retired machine write-up</a> <a class="next" href="/writeups/template-attack-and-detect-kerberoasting/"><span>Newer →</span>Template: Kerberoasting, attacked and detected</a> </nav> </article> <aside class="toc" aria-label="On this page"> <p>On this page</p> <ol> <li><a href="#scope" data-toc="scope">Scope</a></li><li><a href="#evidence" data-toc="evidence">Evidence</a></li><li><a href="#analysis" data-toc="analysis">Analysis</a></li><li><a href="#findings" data-toc="findings">Findings</a></li><li><a href="#recommendations" data-toc="recommendations">Recommendations</a></li><li><a href="#what-i-learned" data-toc="what-i-learned">What I learned</a></li> </ol> </aside> </div>  </main> <footer class="site-footer"> <div class="container"> <span class="footer-brand"><span class="avatar"> <img src="/uploads/Screenshot 2026-12-21 172727.jpg" alt="Profile picture of 4liceinwiredland" loading="lazy" decoding="async"> </span> © 2026 4liceinwiredland</span> <ul class="socials"> <li><a href="https://github.com/joyritaa" rel="me noopener" target="_blank">GitHub</a></li><li><a href="https://www.linkedin.com/in/joyrita-mithamo-3475332a1" rel="me noopener" target="_blank">LinkedIn</a></li><li><a href="https://tryhackme.com/p/AliceinWiredLand" rel="me noopener" target="_blank">TryHackMe</a></li>  <li><a href="/rss.xml">RSS</a></li> <li><a href="/security/">Security</a></li> </ul> </div> </footer> <script type="module">const r=document.documentElement;document.querySelector(".theme-toggle")?.addEventListener("click",()=>{const e=r.getAttribute("data-theme")==="dark"?"light":"dark";r.setAttribute("data-theme",e);try{localStorage.setItem("theme",e)}catch{}});window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",e=>{let t=null;try{t=localStorage.getItem("theme")}catch{}t||r.setAttribute("data-theme",e.matches?"dark":"light")});const c=document.querySelector(".site-header"),a=()=>c?.classList.toggle("scrolled",window.scrollY>8);a();window.addEventListener("scroll",a,{passive:!0});const n=()=>{const e=document.querySelectorAll("[data-reveal]");if("IntersectionObserver"in window){const t=new IntersectionObserver(o=>o.forEach(s=>{s.isIntersecting&&(s.target.classList.add("in"),t.unobserve(s.target))}),{rootMargin:"0px 0px -8% 0px"});e.forEach(o=>t.observe(o))}else e.forEach(t=>t.classList.add("in"))};r.classList.contains("intro")?window.addEventListener("intro:done",n,{once:!0}):n();</script> </body> </html> <script type="module">const s=document.querySelector(".read-progress"),a=document.querySelector(".article-body"),r=()=>{if(!s||!a)return;const e=a.getBoundingClientRect(),n=e.height-window.innerHeight*.6,t=Math.min(1,Math.max(0,-e.top/Math.max(n,1)));s.style.transform=`scaleX(${t})`};r();window.addEventListener("scroll",r,{passive:!0});window.addEventListener("resize",r);document.querySelectorAll(".prose pre").forEach(e=>{const n=document.createElement("div");n.className="code-block",e.parentNode?.insertBefore(n,e),n.appendChild(e);const t=document.createElement("button");t.type="button",t.className="copy-btn",t.textContent="Copy",t.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(e.innerText),t.textContent="Copied ✓",t.classList.add("copied"),setTimeout(()=>{t.textContent="Copy",t.classList.remove("copied")},1600)}catch{t.textContent="Press Ctrl+C"}}),n.appendChild(t)});const c=Array.from(document.querySelectorAll("[data-toc]"));if(c.length&&"IntersectionObserver"in window){const e=new Map(c.map(t=>[t.dataset.toc,t])),n=new IntersectionObserver(t=>{t.forEach(o=>{o.isIntersecting&&(c.forEach(i=>i.classList.remove("active")),e.get(o.target.id)?.classList.add("active"))})},{rootMargin:"-90px 0px -65% 0px"});c.forEach(t=>{const o=document.getElementById(t.dataset.toc||"");o&&n.observe(o)})}</script>

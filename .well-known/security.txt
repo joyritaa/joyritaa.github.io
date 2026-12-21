@@ -1,0 +1,8 @@
+# Security contact for 4liceinwiredland
+# Found a security issue on this site? Thank you. Please report it privately first.
+Contact: https://www.linkedin.com/in/joyrita-mithamo-3475332a1
+Contact: https://github.com/joyritaa
+Expires: 2027-12-21T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://joyritaa.github.io/.well-known/security.txt
+Policy: https://joyritaa.github.io/security/
