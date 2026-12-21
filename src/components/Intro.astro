@@ -1,0 +1,179 @@
+---
+// Boot-up intro: streams of numbers moving up and down, plus a terminal that
+// types `cd joyritaa`, `ls -la` and `cat joyritaa.github.io`, then reveals the site.
+// It plays once per browser tab, can be skipped, and is shortened for reduced-motion users.
+// Turn it off in the admin panel: Site → Profile picture, homepage & links → "Show intro animation".
+import settings from '../data/settings.json';
+const handle = settings.title;
+---
+
+<div class="intro-overlay" id="intro">
+  <canvas class="intro-rain" aria-hidden="true"></canvas>
+  <div class="intro-term" role="status" aria-label="Loading the site">
+    <div class="intro-bar" aria-hidden="true">
+      <span></span><span></span><span></span>
+      <em>{handle}@wiredland: ~</em>
+    </div>
+    <pre class="intro-out" aria-hidden="true"></pre>
+  </div>
+  <button type="button" class="intro-skip">Skip intro ›</button>
+</div>
+
+<script is:inline define:vars={{ handle }}>
+  (function () {
+    var root = document.documentElement;
+    var el = document.getElementById('intro');
+    if (!el) return;
+    if (!root.classList.contains('intro')) { el.remove(); return; }
+    el.classList.add('is-on');
+
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var done = false;
+    var timers = [];
+    var raf = 0;
+    var later = function (fn, ms) { timers.push(setTimeout(fn, ms)); };
+
+    // ---------- Number rain (columns stream both up and down) ----------
+    var canvas = el.querySelector('canvas');
+    var ctx = canvas.getContext('2d');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var fs = 16, W = 0, H = 0, cols = [];
+    var glyphs = '0123456789ABCDEF0101';
+    var colors = ['#ff69b4', '#a283ff', '#5b95ff', '#ff5c66', '#a283ff'];
+
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#07080b'; ctx.fillRect(0, 0, W, H);
+      cols = [];
+      var n = Math.ceil(W / fs);
+      for (var i = 0; i < n; i++) {
+        cols.push({
+          y: Math.random() * H,
+          v: (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 1.6),
+          c: colors[i % colors.length],
+        });
+      }
+    }
+
+    function frame() {
+      ctx.fillStyle = 'rgba(7, 8, 11, 0.14)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.font = '600 ' + fs + 'px ui-monospace, Menlo, Consolas, monospace';
+      for (var i = 0; i < cols.length; i++) {
+        var col = cols[i];
+        ctx.globalAlpha = 0.35 + Math.random() * 0.5;
+        ctx.fillStyle = Math.random() < 0.02 ? '#ffffff' : col.c;
+        ctx.fillText(glyphs[(Math.random() * glyphs.length) | 0], i * fs, col.y);
+        col.y += col.v * fs * 0.5;
+        if (col.y > H + fs) col.y = -fs;
+        if (col.y < -fs) col.y = H + fs;
+      }
+      ctx.globalAlpha = 1;
+      raf = requestAnimationFrame(frame);
+    }
+
+    resize();
+    if (reduce) {
+      for (var k = 0; k < 40; k++) { cancelAnimationFrame(raf); frame(); }
+      cancelAnimationFrame(raf);
+    } else {
+      frame();
+    }
+    window.addEventListener('resize', resize);
+
+    // ---------- Terminal ----------
+    var out = el.querySelector('.intro-out');
+    var d = new Date();
+    var stamp = d.toLocaleString('en', { month: 'short' }) + ' ' + String(d.getDate()).padStart(2, ' ');
+    var user = '<span class="i-user">' + handle + '<span class="i-host">@wiredland</span></span>';
+    var prompt = function (path) { return user + ':<span class="i-path">' + path + '</span>$ '; };
+    var row = function (perm, owner, size, name, cls) {
+      return '<span class="i-dim">' + perm + '  </span><span class="i-dim i-meta">' + owner + '  ' + size.padStart(4, ' ') + ' ' + stamp + ' </span><span class="' + cls + '">' + name + '</span>';
+    };
+
+    var steps = [
+      { path: '~', cmd: 'cd joyritaa' },
+      {
+        path: '~/joyritaa',
+        cmd: 'ls -la',
+        out: [
+          '<span class="i-dim">total 42</span>',
+          row('drwxr-xr-x', '4lice wiredland', '4096', '.', 'i-dir'),
+          row('drwxr-xr-x', 'root  root     ', '4096', '..', 'i-dir'),
+          row('drwxr-xr-x', '4lice wiredland', '4096', 'red-team/', 'i-red'),
+          row('drwxr-xr-x', '4lice wiredland', '4096', 'blue-team/', 'i-blue'),
+          row('drwxr-xr-x', '4lice wiredland', '4096', 'purple-team/', 'i-purple'),
+          row('-rw-r--r--', '4lice wiredland', '1337', 'joyritaa.github.io', 'i-file'),
+        ],
+      },
+      {
+        path: '~/joyritaa',
+        cmd: 'cat joyritaa.github.io',
+        out: [
+          '<span class="i-red">[+]</span> loading red team ........... <span class="i-ok">OK</span>',
+          '<span class="i-blue">[+]</span> loading blue team .......... <span class="i-ok">OK</span>',
+          '<span class="i-purple">[+]</span> loading purple team ........ <span class="i-ok">OK</span>',
+          '<span class="i-ok">[✓] access granted. welcome down the rabbit hole 🐇</span>',
+        ],
+      },
+    ];
+
+    var html = '';
+    var caret = '<span class="i-caret"></span>';
+    var paint = function (extra) { out.innerHTML = html + (extra || '') + caret; };
+
+    function finish() {
+      if (done) return;
+      done = true;
+      timers.forEach(clearTimeout);
+      try { sessionStorage.setItem('intro-seen', '1'); } catch (e) {}
+      el.classList.add('intro-leave');
+      root.classList.remove('intro');
+      window.dispatchEvent(new Event('intro:done'));
+      setTimeout(function () {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('resize', resize);
+        el.remove();
+      }, 700);
+    }
+
+    if (reduce) {
+      steps.forEach(function (s) {
+        html += prompt(s.path) + s.cmd + '\n';
+        (s.out || []).forEach(function (l) { html += l + '\n'; });
+      });
+      paint();
+      later(finish, 1400);
+    } else {
+      var t = 350;
+      steps.forEach(function (s) {
+        var base;
+        later(function () { base = prompt(s.path); paint(base); }, t);
+        t += 220;
+        for (var i = 1; i <= s.cmd.length; i++) {
+          (function (n) {
+            later(function () { paint(prompt(s.path) + s.cmd.slice(0, n)); }, t);
+          })(i);
+          t += 42 + Math.random() * 40;
+        }
+        t += 160;
+        later(function () { html += prompt(s.path) + s.cmd + '\n'; paint(); }, t);
+        (s.out || []).forEach(function (l) {
+          t += 55;
+          later(function () { html += l + '\n'; paint(); }, t);
+        });
+        t += 280;
+      });
+      later(finish, t + 650);
+    }
+
+    // Skip: button, any key, or a click anywhere. Safety net in case anything stalls.
+    el.querySelector('.intro-skip').addEventListener('click', finish);
+    el.addEventListener('click', finish);
+    window.addEventListener('keydown', function () { finish(); }, { once: true });
+    setTimeout(finish, 12000);
+  })();
+</script>

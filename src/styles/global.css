@@ -569,3 +569,60 @@ a.cert-pill:hover { border-color: var(--t, var(--accent)); transform: translateY
 .btn svg { width: 15px; height: 15px; flex: none; }
 .platform-logo svg { width: 20px; height: 20px; }
 .footer-brand .avatar { width: 26px; height: 26px; font-size: 10px; }
+
+/* =========================================================
+   Boot-up intro (src/components/Intro.astro)
+   ========================================================= */
+.intro-overlay { display: none; }
+html.intro { overflow: hidden; }
+html.intro .intro-overlay,
+.intro-overlay.is-on {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px;
+  background: #07080b; color: #e7e8eb; cursor: pointer;
+  transition: opacity 0.65s var(--ease), transform 0.65s var(--ease), filter 0.65s var(--ease);
+}
+.intro-overlay.intro-leave { opacity: 0; transform: scale(1.04); filter: blur(6px); pointer-events: none; }
+.intro-rain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.55; }
+.intro-overlay::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 60% 55% at 50% 50%, transparent 20%, rgb(7 8 11 / 0.85) 100%); }
+
+.intro-term {
+  position: relative; z-index: 1; width: min(660px, 100%);
+  background: rgb(13 15 20 / 0.9); border: 1px solid #262a33; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(162 131 255 / 0.08), 0 0 60px -10px rgb(162 131 255 / 0.25);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  animation: intro-pop 0.5s var(--ease) both;
+}
+@keyframes intro-pop { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+.intro-bar { display: flex; align-items: center; gap: 7px; padding: 11px 14px; background: #12141a; border-bottom: 1px solid #22252e; }
+.intro-bar span { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; }
+.intro-bar span:nth-child(2) { background: #febc2e; }
+.intro-bar span:nth-child(3) { background: #28c840; }
+.intro-bar em { margin-left: 10px; font: 500 12.5px var(--mono); font-style: normal; color: #7d8492; }
+.intro-out {
+  margin: 0; padding: 18px 20px 22px; min-height: 330px; font: 14px/1.7 var(--mono);
+  color: #d6d9e0; white-space: pre-wrap; word-break: break-word; text-align: left;
+}
+.i-user { color: #3ccf89; }
+.i-path { color: #5b95ff; }
+.i-dim { color: #6c7380; }
+.i-dir { color: #5b95ff; font-weight: 700; }
+.i-red { color: #ff5c66; font-weight: 700; }
+.i-blue { color: #5b95ff; font-weight: 700; }
+.i-purple { color: #a283ff; font-weight: 700; }
+.i-file { color: #ff69b4; font-weight: 700; }
+.i-ok { color: #3ccf89; font-weight: 700; }
+.i-caret { display: inline-block; width: 0.6ch; height: 1.1em; vertical-align: -0.2em; background: #a283ff; animation: blink 1s steps(1) infinite; }
+
+.intro-skip {
+  position: absolute; z-index: 2; right: 22px; bottom: 22px; font: 600 13px var(--mono); cursor: pointer;
+  padding: 8px 14px; border-radius: 9px; color: #c9cdd6; background: rgb(19 21 28 / 0.8); border: 1px solid #2c303b;
+}
+.intro-skip:hover { color: #fff; border-color: #a283ff; }
+@media (max-width: 640px) {
+  .intro-out { font-size: 11px; padding: 14px; min-height: 270px; }
+  .intro-bar em { font-size: 11px; }
+}
+@media (max-width: 520px) {
+  .i-meta, .i-host { display: none; }
+  .intro-out { font-size: 12px; }
+}

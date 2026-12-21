@@ -3,6 +3,7 @@ import '../styles/global.css';
 import settings from '../data/settings.json';
 import Avatar from '../components/Avatar.astro';
 import Icon from '../components/Icon.astro';
+import Intro from '../components/Intro.astro';
 
 interface Props {
   title?: string;
@@ -19,6 +20,13 @@ const ogImage = ogSrc ? new URL(ogSrc, Astro.site).href : undefined;
 const path = Astro.url.pathname;
 const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 
+// Add https:// to links typed without it (e.g. "www.linkedin.com/in/…")
+const fixUrl = (u?: string) => {
+  const v = (u || '').trim();
+  if (!v) return '';
+  return /^(https?:|mailto:)/i.test(v) ? v : `https://${v.replace(/^\/+/, '')}`;
+};
+const introOn = (settings as { intro?: boolean }).intro !== false;
 const s = settings.socials as Record<string, string>;
 const p = settings.platforms as Record<string, string>;
 const socialLinks = [
@@ -29,7 +37,7 @@ const socialLinks = [
   ['TryHackMe', p.tryhackmeUsername ? `https://tryhackme.com/p/${p.tryhackmeUsername}` : ''],
   ['Hack The Box', p.hacktheboxProfile],
   ['PGP key', s.pgp],
-].filter(([, url]) => url);
+].map(([label, url]) => [label, fixUrl(url)]).filter(([, url]) => url);
 ---
 
 <!doctype html>
@@ -47,6 +55,14 @@ const socialLinks = [
         document.documentElement.classList.add('js');
       })();
     </script>
+    {
+      introOn && (
+        <script is:inline>
+          // Play the boot-up intro once per tab
+          try { if (!sessionStorage.getItem('intro-seen')) document.documentElement.classList.add('intro'); } catch (e) {}
+        </script>
+      )
+    }
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)" />
@@ -63,6 +79,7 @@ const socialLinks = [
     <meta name="referrer" content="strict-origin-when-cross-origin" />
   </head>
   <body>
+    {introOn && <Intro />}
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="container">
@@ -121,16 +138,21 @@ const socialLinks = [
       window.addEventListener('scroll', onScroll, { passive: true });
 
       // Reveal-on-scroll
-      const els = document.querySelectorAll<HTMLElement>('[data-reveal]');
-      if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver(
-          (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }),
-          { rootMargin: '0px 0px -8% 0px' },
-        );
-        els.forEach((el) => io.observe(el));
-      } else {
-        els.forEach((el) => el.classList.add('in'));
-      }
+      // (waits for the intro to finish, so the page animates in as the intro fades out)
+      const startReveal = () => {
+        const els = document.querySelectorAll<HTMLElement>('[data-reveal]');
+        if ('IntersectionObserver' in window) {
+          const io = new IntersectionObserver(
+            (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }),
+            { rootMargin: '0px 0px -8% 0px' },
+          );
+          els.forEach((el) => io.observe(el));
+        } else {
+          els.forEach((el) => el.classList.add('in'));
+        }
+      };
+      if (root.classList.contains('intro')) window.addEventListener('intro:done', startReveal, { once: true });
+      else startReveal();
     </script>
   </body>
 </html>

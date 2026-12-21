@@ -1,5 +1,6 @@
 {
   "avatar": "/uploads/Screenshot 2026-12-21 172727.jpg",
+  "intro": true,
   "title": "4liceinwiredland",
   "tagline": "Breach analysis, investigations and notes from down the rabbit hole.",
   "description": "Purple-team cybersecurity portfolio: offensive write-ups, detection engineering, incident response and breach analysis.",

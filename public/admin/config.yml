@@ -665,6 +665,11 @@ collections:
             widget: image
             required: false
             hint: Shown in the header, on the homepage card and on your About page. Square images work best.
+          - label: Show intro animation
+            name: intro
+            widget: boolean
+            default: true
+            hint: The number-rain and terminal intro that plays once when someone opens the site.
           - label: Site name / handle
             name: title
             widget: string

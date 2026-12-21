@@ -6,7 +6,8 @@ const p = settings.platforms as Record<string, string>;
 const gh = p.githubUsername?.trim();
 const thmUser = p.tryhackmeUsername?.trim();
 const thmId = p.tryhackmePublicId?.trim();
-const htb = p.hacktheboxProfile?.trim();
+const htbRaw = p.hacktheboxProfile?.trim();
+const htb = htbRaw && !/^https?:/i.test(htbRaw) ? `https://${htbRaw}` : htbRaw;
 const any = Boolean(gh || thmUser || thmId || htb);
 ---
 
