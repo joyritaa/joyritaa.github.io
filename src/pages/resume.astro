@@ -17,11 +17,13 @@ const r = resume as {
 };
 const name = r.name?.trim() || settings.title;
 const site = new URL('/', Astro.site).href.replace(/\/$/, '');
+// Show the real address (not just "LinkedIn") so the printed résumé is usable on paper
+const pretty = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 const contacts = [
   settings.email && { label: settings.email, href: `mailto:${settings.email}` },
-  settings.socials.linkedin && { label: 'LinkedIn', href: fixUrl(settings.socials.linkedin) },
-  settings.socials.github && { label: 'GitHub', href: fixUrl(settings.socials.github) },
-  { label: site.replace(/^https?:\/\//, ''), href: site },
+  settings.socials.linkedin && { label: pretty(fixUrl(settings.socials.linkedin)), href: fixUrl(settings.socials.linkedin) },
+  settings.socials.github && { label: pretty(fixUrl(settings.socials.github)), href: fixUrl(settings.socials.github) },
+  { label: pretty(site), href: site },
 ].filter(Boolean) as { label: string; href: string }[];
 
 const exp = about?.data.experience ?? [];

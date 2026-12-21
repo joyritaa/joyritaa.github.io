@@ -715,3 +715,14 @@ html.intro .intro-overlay,
 .sd-hint { margin: 0; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--faint); display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
 @media (max-width: 760px) { .search-kbd { display: none; } .search-open { width: 38px; padding: 0; justify-content: center; } }
 @media (max-width: 640px) { .nav a.nav-home { display: none; } .sd-hint { display: none; } }
+
+/* Keep the header on one line on small phones */
+.nav a { white-space: nowrap; }
+@media (max-width: 420px) {
+  .header-right { gap: 6px; }
+  .nav a { padding: 6px 6px; font-size: 13.5px; }
+  .nav a[aria-current='page']::after { left: 6px; right: 6px; }
+  .icon-btn { width: 34px; height: 34px; }
+  .search-open { width: 34px; }
+}
+@media print { body { font-size: 11pt; } .resume-sec { padding-top: 16px; } .resume-head { padding-bottom: 16px; } }
