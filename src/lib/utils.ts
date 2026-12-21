@@ -71,3 +71,13 @@ export function initials(name: string): string {
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
   return (clean.slice(0, 2) || '4').toUpperCase();
 }
+
+/** Add https:// to links typed without it (e.g. "www.linkedin.com/in/…") */
+export function fixUrl(u?: string): string {
+  const v = (u || '').trim();
+  if (!v) return '';
+  return /^(https?:|mailto:)/i.test(v) ? v : `https://${v.replace(/^\/+/, '')}`;
+}
+
+/** Write-ups that aren't the bundled "Template:" samples */
+export const isRealPost = (p: Writeup) => !p.data.tags.includes('template') && !/^template:/i.test(p.data.title);

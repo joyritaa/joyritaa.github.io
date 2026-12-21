@@ -654,7 +654,7 @@ collections:
         required: false
   - name: site
     label: Site
-    description: Profile picture, About page, homepage text and links.
+    description: Profile picture, About page, résumé, homepage text and links.
     files:
       - name: settings
         label: Profile picture, homepage & links
@@ -695,6 +695,12 @@ collections:
             widget: string
             required: false
             hint: Leave empty to hide. It will be public.
+          - label: 'Visitor stats: GoatCounter code'
+            name: goatcounter
+            widget: string
+            required: false
+            hint: Optional. Sign up free at goatcounter.com, then enter the code you chose (the "yourcode" in yourcode.goatcounter.com).
+              Leave empty for no stats.
           - label: Platforms
             name: platforms
             widget: object
@@ -808,3 +814,75 @@ collections:
                 name: description
                 widget: text
                 required: false
+      - name: resume
+        label: Résumé
+        file: src/data/resume.json
+        fields:
+          - label: Full name
+            name: name
+            widget: string
+            required: false
+            hint: Shown at the top of your résumé. Leave empty to use your handle.
+          - label: Headline
+            name: headline
+            widget: string
+            required: false
+          - label: Résumé PDF (optional)
+            name: pdf
+            widget: file
+            required: false
+            hint: Upload your own PDF to add a "Download PDF" button. Visitors can also print the page.
+          - label: Profile summary
+            name: summary
+            widget: text
+            required: false
+          - label: Highlights
+            name: highlights
+            widget: list
+            required: false
+          - label: Education
+            name: education
+            widget: list
+            required: false
+            summary: '{{fields.degree}} · {{fields.school}}'
+            fields:
+              - label: Degree / course
+                name: degree
+                widget: string
+              - label: School
+                name: school
+                widget: string
+              - label: Period
+                name: period
+                widget: string
+                required: false
+                hint: e.g. 2021 – 2025
+              - label: Details
+                name: details
+                widget: text
+                required: false
+          - label: Projects
+            name: projects
+            widget: list
+            required: false
+            summary: '{{fields.name}}'
+            fields:
+              - label: Name
+                name: name
+                widget: string
+              - label: Description
+                name: description
+                widget: text
+                required: false
+              - label: Tech used
+                name: tech
+                widget: list
+                required: false
+              - label: Link
+                name: link
+                widget: string
+                required: false
+          - label: Interests
+            name: interests
+            widget: list
+            required: false

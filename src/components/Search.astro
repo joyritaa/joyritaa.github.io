@@ -1,0 +1,90 @@
+---
+import Icon from './Icon.astro';
+---
+
+<button class="icon-btn search-open" type="button" aria-label="Search the site (Ctrl+K)" title="Search (Ctrl+K)">
+  <Icon name="search" />
+  <kbd class="search-kbd" aria-hidden="true">Ctrl K</kbd>
+</button>
+
+<dialog class="search-dialog" aria-label="Search">
+  <div class="sd-box">
+    <div class="sd-input">
+      <Icon name="search" />
+      <input type="search" placeholder="Search write-ups, tools, ATT&CK IDs, tags…" autocomplete="off" spellcheck="false" aria-label="Search" />
+      <kbd>Esc</kbd>
+    </div>
+    <ul class="sd-results" role="listbox"></ul>
+    <p class="sd-hint"><kbd>↑</kbd><kbd>↓</kbd> to move · <kbd>Enter</kbd> to open · <kbd>Esc</kbd> to close</p>
+  </div>
+</dialog>
+
+<script>
+  type Item = { t: string; u: string; s: string; k: string; tr: string; x: string };
+  const dlg = document.querySelector<HTMLDialogElement>('.search-dialog');
+  const input = dlg?.querySelector<HTMLInputElement>('input');
+  const list = dlg?.querySelector<HTMLUListElement>('.sd-results');
+  const kbd = document.querySelector<HTMLElement>('.search-kbd');
+  if (kbd && /Mac|iPhone|iPad/.test(navigator.platform)) kbd.textContent = '⌘K';
+
+  let items: Item[] | null = null;
+  let shown: Item[] = [];
+  let active = 0;
+
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+  async function load() {
+    if (items) return items;
+    try { items = await (await fetch('/search.json')).json(); } catch { items = []; }
+    return items!;
+  }
+
+  function score(it: Item, terms: string[]) {
+    const t = it.t.toLowerCase(), s = it.s.toLowerCase(), x = `${it.k} ${it.x}`.toLowerCase();
+    let total = 0;
+    for (const term of terms) {
+      const sc = (t.includes(term) ? 6 : 0) + (x.includes(term) ? 3 : 0) + (s.includes(term) ? 1 : 0);
+      if (!sc) return 0;
+      total += sc + (t.startsWith(term) ? 2 : 0);
+    }
+    return total;
+  }
+
+  function render() {
+    if (!list || !items) return;
+    const q = (input?.value || '').trim().toLowerCase();
+    const terms = q.split(/\s+/).filter(Boolean);
+    shown = terms.length
+      ? items.map((it) => [it, score(it, terms)] as const).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).map(([it]) => it).slice(0, 8)
+      : items.slice(0, 6);
+    active = Math.min(active, Math.max(0, shown.length - 1));
+    list.innerHTML = shown.length
+      ? shown.map((it, i) => `<li role="option" aria-selected="${i === active}" class="t-${esc(it.tr)}"><a href="${esc(it.u)}"><span class="sd-kicker">${esc(it.k)}</span><strong>${esc(it.t)}</strong><span class="sd-sum">${esc(it.s)}</span></a></li>`).join('')
+      : `<li class="sd-empty">No matches for “${esc(q)}”.</li>`;
+    list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function open() {
+    if (!dlg || dlg.open) return;
+    dlg.showModal();
+    input!.value = '';
+    active = 0;
+    await load();
+    render();
+    input!.focus();
+  }
+
+  document.querySelector('.search-open')?.addEventListener('click', open);
+  window.addEventListener('keydown', (e) => {
+    const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+    if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) { e.preventDefault(); open(); }
+    else if (e.key === '/' && !typing && !dlg?.open) { e.preventDefault(); open(); }
+  });
+  input?.addEventListener('input', () => { active = 0; render(); });
+  input?.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, shown.length - 1); render(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); render(); }
+    else if (e.key === 'Enter' && shown[active]) { e.preventDefault(); location.href = shown[active].u; }
+  });
+  dlg?.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+</script>

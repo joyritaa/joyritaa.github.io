@@ -17,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # TEMP-REVIEW
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +28,13 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build site
         run: npm run build
+      - name: TEMP-REVIEW publish build output
+        if: github.ref == 'refs/heads/redesign'
+        run: |
+          cd dist
+          git init -q -b build && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m build
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" build:redesign-build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist

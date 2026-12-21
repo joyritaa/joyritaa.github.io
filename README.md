@@ -66,6 +66,8 @@ GitHub Pages can't run a login server, so the admin panel signs in with a GitHub
 | Add a certification (or one you're studying for) | **Certifications → New**. Add the Credly/issuer link to show a ✓ Verify button. |
 | Upload your profile picture, change homepage text, add TryHackMe / HTB / GitHub | **Site → Profile picture, homepage & links** |
 | Edit your bio, skills, experience | **Site → About page** |
+| Update your résumé (name, education, projects, PDF) | **Site → Résumé**. Visitors can print it or save it as a PDF from `/resume/`. |
+| Turn on visitor stats | Sign up free at goatcounter.com, then put your code in **Site → Profile picture, homepage & links → Visitor stats** |
 
 - Tick **Draft** to save without publishing.
 - Red Team write-ups marked **Machine status: Active** stay hidden automatically until you switch them to **Retired**. Never publish flags.
@@ -105,3 +107,10 @@ To add a category, add it to both `src/lib/categories.ts` and the `category` opt
 ## Custom domain (later)
 
 Buy a domain, add it under **Settings → Pages → Custom domain**, and point its DNS at GitHub Pages. Then update `site` in `astro.config.mjs` and `site_url` in `public/admin/config.yml`.
+
+## Built-in security
+
+- `/.well-known/security.txt` (RFC 9116) and a `/security/` policy page, generated from your contact settings.
+- A Content-Security-Policy on every page (see `src/layouts/Base.astro`).
+- Anything under a heading called **IOCs** or **Indicators of compromise** is defanged automatically (`evil[.]com`, `hxxps://`) and links there are made unclickable. See `src/lib/rehype-defang.mjs`.
+- Search with **Ctrl+K** (or `/`), sitemap at `/sitemap.xml`, share image at `public/og.jpg`.

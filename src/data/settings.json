@@ -2,7 +2,7 @@
   "avatar": "/uploads/Screenshot 2026-12-21 172727.jpg",
   "title": "4liceinwiredland",
   "tagline": "Breach analysis, investigations and notes from down the rabbit hole.",
-  "description": "Purple-team cybersecurity portfolio: offensive write-ups, detection engineering, incident response and breach analysis.",
+  "description": "Cybersecurity portfolio of 4liceinwiredland: SOC and blue team work, red team write-ups, attack-and-detect case studies and breach analysis.",
   "heroTitle": "Following the packets down the rabbit hole.",
   "heroText": "I break systems in the lab, then learn to catch myself doing it. Here you'll find my red and blue team work, attack-and-detect case studies, and breakdowns of real-world breaches.",
   "roles": [
@@ -26,5 +26,6 @@
     "mastodon": "",
     "pgp": ""
   },
-  "intro": true
+  "intro": true,
+  "goatcounter": ""
 }
