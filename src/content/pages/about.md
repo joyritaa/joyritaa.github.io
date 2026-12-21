@@ -1,25 +1,25 @@
 ---
-headline: "Hi, I'm 4lice — I investigate what happens when systems break."
-role: "Cybersecurity analyst"
-location: ""
-photo: ""
+headline: Hi, I'm 4liceinwiredland — I investigate what happens when systems break.
+role: Cybersecurity analyst
+location: ''
+photo: ''
 available: true
 services:
-  - title: "Breach analysis"
-    description: "Breaking down public security incidents: how the attackers got in, what was exposed, and what defenders can learn."
-  - title: "Investigations"
-    description: "Digital forensics and incident investigations, documented step by step with evidence, timelines and findings."
-  - title: "Threat intelligence"
-    description: "Tracking threat actors, campaigns and indicators of compromise, mapped to MITRE ATT&CK."
-  - title: "Labs & CTFs"
-    description: "Hands-on practice: write-ups from capture-the-flag challenges and home-lab experiments."
+  - title: Breach analysis
+    description: 'Breaking down public security incidents: how the attackers got in, what was exposed, and what defenders can learn.'
+  - title: Investigations
+    description: Digital forensics and incident investigations, documented step by step with evidence, timelines and findings.
+  - title: Threat intelligence
+    description: Tracking threat actors, campaigns and indicators of compromise, mapped to MITRE ATT&CK.
+  - title: Labs & CTFs
+    description: 'Hands-on practice: write-ups from capture-the-flag challenges and home-lab experiments.'
 skills:
-  - "Incident response"
-  - "Digital forensics"
-  - "Threat hunting"
-  - "OSINT"
-  - "Log analysis"
-  - "MITRE ATT&CK"
+  - Incident response
+  - Digital forensics
+  - Threat hunting
+  - OSINT
+  - Log analysis
+  - MITRE ATT&CK
 certifications: []
 experience: []
 ---
