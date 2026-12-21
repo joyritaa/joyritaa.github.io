@@ -1,1 +1,0 @@
-# joyritaa.github.io
