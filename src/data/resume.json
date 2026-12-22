@@ -1,7 +1,7 @@
 {
-  "name": "",
-  "headline": "Computer Science Graduate · Cybersecurity",
-  "pdf": "",
+  "name": "Joyrita Mithamo",
+  "headline": "Security Operations, Network Security, Endpoint Security.",
+  "pdf": "/uploads/Joyrita Mithamo CV - Cyber Security Analyst.pdf",
   "summary": "Computer Science graduate focused on cybersecurity, with hands-on exposure to SOC operations: security monitoring, endpoint protection, threat investigation, network security and incident analysis. Background in software development (Python, C#, ASP.NET, SQL), data analytics and client-facing technology work, which lets me approach security problems from both an engineering and a business perspective.",
   "highlights": [
     "Hands-on exposure to SOC activities: security monitoring, endpoint protection, threat investigation, network security and incident analysis",
@@ -9,17 +9,11 @@
     "Engaged with clients on cybersecurity, infrastructure, unified communications, data protection and business technology solutions",
     "Publishes red, blue and purple team write-ups and breach analyses on this site"
   ],
-  "interests": [
-    "Threat intelligence",
-    "AI & machine learning",
-    "Security automation",
-    "Detection engineering"
-  ],
   "education": [
     {
       "degree": "Computer Science",
       "school": "The Catholic University of Eastern Africa",
-      "period": "",
+      "period": "2023-2926",
       "details": ""
     }
   ],
@@ -27,8 +21,16 @@
     {
       "name": "MgeniTrack: Visitor Management System",
       "description": "A visitor management system designed to improve access control and visitor administration in residential and hospitality environments.",
-      "tech": [],
+      "tech": [
+        "ASP .NET"
+      ],
       "link": "https://github.com/joyritaa/MgeniTrack-Visitor-Management-System"
     }
+  ],
+  "interests": [
+    "Threat intelligence",
+    "AI & machine learning",
+    "Security automation",
+    "Detection engineering"
   ]
 }
