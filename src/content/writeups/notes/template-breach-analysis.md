@@ -1,87 +1,139 @@
 ---
-title: "Template: How I structure a breach analysis"
+title: WHAT A PENTEST WITH NO CRITICAL FINDINGS TAUGHT ME
 date: 2026-12-21
-summary: "A sample post showing the layout I use for breaking down a public breach. Every company, indicator and date here is fictional. Replace this post with your first real write-up."
-category: Breach Analysis
+updated: ''
+summary: A post about my pentesting experience. Every company detail here is undisclosed. For informational purposes
+category: Notes
 tags:
-  - template
-  - credential-stuffing
-  - incident-response
-severity: High
+  - Vulnerability Assessment
+  - Penetration testing
+severity: Informational
 tlp: CLEAR
 attack:
-  - T1110.004
-  - T1090.003
   - T1078
+tools: []
+repo: ''
+cover: /uploads/pasted-image-1797964380247.png
 draft: false
 ---
 
-> **This is a sample post.** "ExampleCorp" and all indicators below are fictional and use reserved documentation addresses. Delete this post, or tick **Draft**, once you publish your own.
+## **PENTESTING: No Findings...??**
 
-## TL;DR
+"No critical or high findings" can sound like a boring result. It wasn't. These are my notes from a recent authorised test of an internal business web application. Identifying details have been removed.
 
-ExampleCorp, a fictional online retailer, disclosed that attackers accessed around 40,000 customer accounts by reusing passwords leaked in older, unrelated breaches. No payment card data was exposed, but saved addresses and order history were. The root cause was a login endpoint with no rate limiting and no multi-factor authentication.
+### **The setup**
 
-## Timeline
+The test had two phases:
 
-| Date (UTC) | Event |
-| --- | --- |
-| 2026-11-02 | First spike in failed logins from residential proxy ranges |
-| 2026-11-09 | Customers report unrecognised orders on social media |
-| 2026-11-10 | ExampleCorp forces password resets and enables bot protection |
-| 2026-11-14 | Public disclosure and regulator notification |
+_External, black-box: no account, no source code, no inside knowledge. What can a stranger on the internet see or do?_
 
-## What happened
+_Internal, grey-box: signed in as an ordinary staff user. What can an employee reach that they shouldn't?_
 
-Explain the incident in plain language for a non-specialist reader first, then go deeper.
+It was a live production system, so the rules were strict: written authorisation, agreed hours, low request rates, and no changes to real records. I followed the OWASP Web Security Testing Guide and mapped findings to the OWASP Top 10.
 
-## Attack chain
+#### **Phase 1: Outside looking in**
 
-1. **Initial access**: automated login attempts using combo lists from earlier breaches.
-2. **Evasion**: requests spread across thousands of residential proxy IPs to stay under per-IP thresholds.
-3. **Actions on objective**: gift-card purchases with stored payment tokens, and export of personal data.
+I started with reconnaissance: DNS and email security records, certificate transparency logs, a full TCP port scan, TLS configuration and security headers. Then I tested what was reachable without signing in, including login, password reset, redirects, cross-origin rules and the image-processing endpoint.
 
-## Indicators of compromise
+Much of it held up well:
 
-| Type | Indicator | Notes |
-| --- | --- | --- |
-| IPv4 | `203.0.113.45` | Proxy exit node (documentation range) |
-| User-Agent | `Mozilla/5.0 (X11; Linux x86_64) python-requests/2.x` | Mismatched UA string |
-| Domain | `login-examplecorp.example` | Look-alike phishing domain |
+- Login errors were generic, so they didn't reveal which accounts exist.
+- Requests from foreign origins were rejected.
+- Redirect parameters couldn't send users to an external site.
+- The image endpoint refused external and internal URLs, closing off a common route to server-side request forgery (SSRF).
 
-## MITRE ATT&CK mapping
+Recording what works matters too. It tells the owner which controls to keep.
 
-| Tactic | Technique | ID |
-| --- | --- | --- |
-| Credential Access | Brute Force: Credential Stuffing | T1110.004 |
-| Defense Evasion | Proxy: Multi-hop Proxy | T1090.003 |
-| Initial Access | Valid Accounts | T1078 |
+The top finding wasn't in the app
 
-## Detection & mitigation
+The most serious issue was on the server. The remote login service, accepted passwords and offered that option for root, the account with full control.
 
-A simple detection idea for failed-login bursts across many IPs against many accounts:
+I didn't try any passwords, so I can't say whether root had a usable one. The open path was the finding: a guessed or leaked password could bypass every control in the application.
 
-```sql
-SELECT date_trunc('minute', ts) AS minute,
-       count(*)                 AS failures,
-       count(DISTINCT src_ip)   AS ips,
-       count(DISTINCT username) AS users
-FROM auth_logs
-WHERE outcome = 'failure'
-GROUP BY 1
-HAVING count(DISTINCT username) > 200
-ORDER BY 1;
+The usual hardening looks like this:
+
+```plain
+PermitRootLogin prohibit-password
 ```
 
-- Enforce MFA, or at least offer passkeys.
-- Check new passwords against known-breached password lists.
-- Rate-limit by account and device fingerprint, not only by IP.
+```plain
+PasswordAuthentication no
+```
 
-## Lessons learned
+```plain
+KbdInteractiveAuthentication no
+```
 
-What should other organisations take away from this incident?
+Add rate limiting, and restrict access to known addresses where possible. Before applying it, confirm that key-based login works in a second session, or you may lock yourself out.
 
-## References
+> Lesson: a secure application on a weakly configured server is still at risk.
 
-- Link to the official disclosure
-- Link to news coverage or researcher analysis
+##### **A missing safety net**
+
+The site's Content Security Policy (CSP) was mostly strong, but it allowed 'unsafe-inline' scripts. A CSP tells the browser which scripts it may run. Allowing inline ones means that if someone later finds a script injection bug, the browser is less likely to stop it.
+
+I hadn't confirmed any injection, so I rated it Low. The fix is to use per-request nonces or hashes, then remove 'unsafe-inline'.
+
+> Lesson: rate what you can demonstrate, and explain what it could become.
+
+#### **Phase 2: Inside as a normal user**
+
+When 200 OK isn't a breach
+
+I typed admin URLs straight into the browser as a staff user, and they returned 200 OK. It's tempting to write "broken access control, High" at that point.
+
+But a status code only says that the server responded, not what it sent. The page data I decoded held no admin records, only an empty shell. I reported it as informational, with a recommendation to enforce the role check on the server and return a 403 or redirect. Otherwise, one careless future change could turn an empty page into a leak.
+
+> Lesson: look at the response body before deciding severity.
+
+##### Reading what the page doesn't show
+
+Modern JavaScript frameworks often send structured data along with the visible page. Decoding it shows what the browser actually received, which can be more than the interface displays.
+
+The names of admin functions were also visible in the JavaScript files. That's common, and not a vulnerability in itself. The real question is whether the server checks the caller's role every time one is called. Hiding a button is not access control.
+
+> Lesson: the interface is a suggestion. The server is the boundary.
+
+#### 
+
+#### **The finding I withdrew** 
+
+An automated check reported that staff could see project budgets, which would have been a significant finding.
+
+When I checked manually, the budget fields were empty. The tool had matched the words "GREEN" and "RED", which were project status colours. I withdrew the finding and recorded why.
+
+> Lesson: tools produce leads, and testers produce findings. One false positive can make a reader doubt everything else in the report.
+
+#### **What I didn't test**
+
+- I avoided anything that would change live data, and I had only one account. That left real gaps:
+- Replaying admin actions from a staff session
+- Accessing other users' records across every record type
+- Stored script injection
+- File uploads
+- Approval flows and other business logic
+- Account lockout and rate limiting
+
+Serious bugs often live in exactly these places. I listed each gap with the reason and a recommended next step, because "no criticals found" is misleading without "here's what I didn't check".
+
+What I'd do differently
+
+- Ask for a staging environment, so that tests that change data are safe to run.
+- Request two accounts per role. Testing whether one user can reach another's data is difficult with only one.
+- Prepare dummy records before the test window opens.
+- Check my tools on day one, so that missing scanners don't become coverage gaps.
+- Capture evidence as I go, and confirm each screenshot proves the claim beside it.
+
+#### **A checklist to borrow**
+
+1. [ ] Is the scope and authorisation in writing?
+2. [ ] Have I manually verified every automated result?
+3. [ ] Does the evidence prove the claim?
+4. [ ] Is the severity based on what I demonstrated?
+5. [ ] Can someone else reproduce it from my steps?
+6. [ ] Does every fix include a way to check it worked?
+7. [ ] Have I listed what I didn't test, and why?
+
+#### **Final thought**
+
+A good pentest report isn't measured by how many criticals it contains. It's measured by whether the reader knows what to fix first, what is already working, and what nobody has checked yet.
