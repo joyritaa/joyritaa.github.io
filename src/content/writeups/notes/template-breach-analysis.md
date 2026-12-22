@@ -14,7 +14,7 @@ attack:
 tools: []
 repo: ''
 cover: /uploads/pasted-image-1797964380247.png
-draft: false
+draft: true
 ---
 
 ## **PENTESTING: No Findings...??**
