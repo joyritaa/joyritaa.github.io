@@ -1,70 +1,109 @@
 ---
-title: "Template: Investigating a suspicious PowerShell alert"
+title: WHAT YOUR WEBSITE  TELLS ATTACKERS BEFORE THEY EVEN TRY
 date: 2026-12-20
-summary: "A sample investigation write-up from a home lab, showing how to document scope, evidence, analysis and findings. Everything here is fictional."
-category: Incident Response & Hunting
+updated: ''
+summary: A sample investigation write-up from a home lab, showing how to hide files that might be exposed
+category: Home Lab
 tags:
-  - template
-  - dfir
-  - powershell
-  - home-lab
+  - Internal CTF
+  - Exposed Files using curl
+  - Bash
 severity: Medium
 tlp: CLEAR
 attack:
-  - T1566.001
-  - T1204.002
-  - T1059.001
+  - T1594
+  - T1592.002
+  - T1552
 tools:
-  - Sysmon
-  - CyberChef
-  - Elastic
+  - Curl
+repo: ''
+cover: /uploads/Cover 1200 x 630@1x.png
 draft: false
 ---
 
-> **This is a sample post.** It shows one way to document an investigation. Replace it with your own.
+### WHAT DOES YOUR SITE REVEAL?
 
-## Scope
+A website can give away its database without anyone breaking in. Sometimes all it takes is reading what the site already publishes.
 
-- **Trigger:** EDR alert for an encoded PowerShell command on `WS-LAB-07` (a lab machine).
-- **Question:** Was this malicious, and if so, what did it do?
-- **Data sources:** Sysmon logs, PowerShell script-block logs (Event ID 4104), and proxy logs.
+I saw this first-hand in a security lab built around a small, fictional online shop. With nothing but `curl`, a command-line tool for requesting web pages, I followed a trail from a public text file to the location of the shop’s database backup. Here is what to look for, and how to close the gaps on your own site.
 
-## Evidence
+## Five places websites leak information
 
-The process-creation event (Sysmon Event ID 1):
+Try these commands only on sites you own or have permission to test. Replace `example.com` with your own domain.
 
-```text
-ParentImage: C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
-Image:       C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
-CommandLine: powershell -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBi...
+### 1. robots.txt
+
+This file asks search engines not to crawl certain pages. It is public, and it blocks no one. If it lists a secret admin folder, it has just told everyone where that folder is.
+
+```plain
+curl https://example.com/robots.txt
 ```
 
-A Word document spawning PowerShell with `-enc` is a strong signal on its own.
+### 2. Response headers
 
-## Analysis
+Every reply from a web server carries headers, and the `Server` header often names the software and its version. An attacker can compare that version with lists of known flaws.
 
-Decoding the payload:
-
-```powershell
-$enc = 'SQBFAFgAIAAoAE4AZQB3AC0ATwBi...'
-[Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($enc))
+```plain
+curl -I https://example.com/
 ```
 
-Walk through what you found, step by step, including the dead ends. Readers learn as much from those as from the answer.
+### 3. Comments in the page source
 
-## Findings
+HTML comments don’t appear on the page, but anyone can read them in the source. A forgotten to-do note can point straight to a file that was never meant to be public.
 
-| # | Finding | Confidence |
-| --- | --- | --- |
-| 1 | Macro-enabled document launched an encoded download cradle | High |
-| 2 | Second stage fetched from `198.51.100.23` (documentation range) | High |
-| 3 | No evidence of lateral movement | Medium |
+```plain
+curl -s https://example.com/ | grep -n '<!--'
+```
 
-## Recommendations
+### 4. Debug output
 
-- Block Office applications from creating child processes (Attack Surface Reduction rule).
-- Turn on PowerShell script-block logging everywhere.
+Debug mode helps developers during testing. Left on in a live site, it can expose tokens and internal details. Check headers as well as page content, because browsers don’t show headers by default.
 
-## What I learned
+```plain
+curl -i https://example.com/api/health
+```
 
-A short reflection: what would you do differently next time?
+Your health check may live at a different address.
+
+### 5. Backups in the web folder
+
+A file inside a site’s public folder can usually be downloaded by anyone who knows its name. A database backup is the worst case, because it may hold customer details, orders and password hashes.
+
+```plain
+curl -I https://example.com/backup/database.sql
+```
+
+A `200` response means the file is available. A 404 on the folder itself proves little: the server may only be refusing to list what’s inside.
+
+## Small leaks add up
+
+The biggest lesson for me was how the leaks connected. A comment in the home page named a notes file. The notes file was still online, and it gave away the admin folder, the health check and the exact name of the database backup.
+
+None of those steps needed a password or a special hacking tool. Each one only needed someone to read the previous clue. That’s why a “harmless” comment deserves fixing too.
+
+## How to fix an exposed backup
+
+Move the file out of the public folder. Deleting its line from robots.txt doesn’t help, because the file is still there for anyone who has the address.
+
+1. **Move it somewhere private.** Use your own paths here:
+
+```plain
+sudo mkdir -p /root/backups
+sudo chmod 700 /root/backups
+sudo mv /var/www/example/backup/database.sql /root/backups/
+```
+
+2. **Fix the job that creates it.** If a nightly task saves backups to the public folder, the file will be back tomorrow. Change where the task saves.
+3. **Test it.** The backup address should return 404, and your home page should still return 200.
+4. **Assume it was copied.** Change any passwords and keys stored in the backup, and check your access logs for downloads. If it held personal data, find out whether you must notify anyone.
+
+## A quick checklist for your own site
+
+- robots.txt names no sensitive folders
+- Admin pages need a login, not just a hard-to-guess address
+- The `Server` header shows no version number
+- Page source has no internal notes or to-do comments
+- Debug mode is off on the live site
+- Backups are stored outside the public folder
+
+Start with the backups, since that leak can do the most damage. Then spend ten minutes reading your own site the way a stranger would.
