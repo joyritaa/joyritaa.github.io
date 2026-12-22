@@ -1,6 +1,6 @@
 ---
-headline: Hi, I'm 4liceinwiredland — I investigate what happens when systems break.
-role: Computer Science graduate · Cybersecurity
+headline: Hi, I'm 4liceinwiredland
+role: Security Operations, Network Security, Endpoint Security
 location: ''
 available: true
 services:
