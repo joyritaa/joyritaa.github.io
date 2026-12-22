@@ -1,5 +1,6 @@
 {
   "avatar": "/uploads/Screenshot 2026-12-21 172727.jpg",
+  "intro": true,
   "title": "4liceinwiredland",
   "tagline": "Breach analysis, investigations and notes from down the rabbit hole.",
   "description": "Cybersecurity portfolio of 4liceinwiredland: SOC and blue team work, red team write-ups, attack-and-detect case studies and breach analysis.",
@@ -12,7 +13,8 @@
     "CTF player",
     "incident responder"
   ],
-  "email": "",
+  "email": "aliceinwiredland@gmail.com",
+  "goatcounter": "",
   "platforms": {
     "githubUsername": "joyritaa",
     "tryhackmeUsername": "AliceinWiredLand",
@@ -25,7 +27,5 @@
     "x": "",
     "mastodon": "",
     "pgp": ""
-  },
-  "intro": true,
-  "goatcounter": ""
+  }
 }
